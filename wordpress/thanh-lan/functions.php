@@ -70,17 +70,45 @@ remove_action('woocommerce_single_product_summary', 'woocommerce_template_single
 remove_action('woocommerce_single_product_summary', 'woocommerce_template_single_add_to_cart', 30);
 remove_action('woocommerce_before_shop_loop', 'woocommerce_result_count', 20);
 remove_action('woocommerce_before_shop_loop', 'woocommerce_catalog_ordering', 30);
-add_action('wp_loaded', function () {
-    if (!function_exists('WC') || !WC()->cart) {
+add_action('wp_enqueue_scripts', function () {
+    wp_dequeue_script('wc-cart-fragments');
+    wp_deregister_script('wc-cart-fragments');
+}, 100);
+
+add_action('init', function () {
+    if (PHP_SAPI === 'cli' || is_admin() || wp_doing_ajax() || wp_doing_cron()) {
         return;
     }
-    if (!WC()->cart->is_empty()) {
-        WC()->cart->empty_cart();
+    $expire = time() - DAY_IN_SECONDS;
+    $secure = is_ssl();
+    $domain = defined('COOKIE_DOMAIN') ? COOKIE_DOMAIN : '';
+    $paths = array('/');
+    if (defined('COOKIEPATH') && COOKIEPATH) {
+        $paths[] = COOKIEPATH;
     }
-    if (function_exists('wc_clear_notices')) {
-        wc_clear_notices();
+    if (defined('SITECOOKIEPATH') && SITECOOKIEPATH) {
+        $paths[] = SITECOOKIEPATH;
     }
-}, 20);
+    foreach (array_keys($_COOKIE) as $name) {
+        $drop = $name === 'woocommerce_cart_hash'
+            || $name === 'woocommerce_items_in_cart'
+            || strpos($name, 'wp_woocommerce_session_') === 0;
+        if (!$drop) {
+            continue;
+        }
+        foreach (array_unique($paths) as $path) {
+            setcookie($name, '', $expire, $path, $domain, $secure, true);
+        }
+        unset($_COOKIE[$name]);
+    }
+}, 1);
+
+add_filter('document_title_parts', function ($parts) {
+    if (is_404()) {
+        $parts['title'] = 'Trang này không còn';
+    }
+    return $parts;
+});
 
 function thanh_lan_product_blurb() {
     global $product;
