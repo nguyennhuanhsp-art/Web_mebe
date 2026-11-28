@@ -208,6 +208,37 @@ main { padding-right: 58px; }
 .crumbs { font-size: 0.84rem; color: var(--muted); margin-bottom: 8px; }
 .crumbs a { color: var(--blue-dark); }
 .split { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 22px; align-items: start; }
+.page-hero .service-split {
+  grid-template-columns: 1.05fr 0.95fr;
+  grid-template-areas: "copy photo" "price photo";
+  align-items: stretch;
+}
+.page-hero .service-split > .copy { grid-area: copy; }
+.page-hero .service-split > .panel { grid-area: photo; position: relative; min-height: 280px; align-self: stretch; }
+.page-hero .service-split > .price-block { grid-area: price; align-self: start; }
+.page-hero .service-split > .panel img.cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+  object-position: center;
+}
+.page-hero .price-block h2 { text-align: left; font-size: 1.45rem; margin: 16px 0 8px; }
+.page-hero .price-block .grid.three { grid-template-columns: 1fr; }
+.service-hero .split > .panel img.cover {
+  width: 100%;
+  height: auto;
+  max-height: 420px;
+  object-fit: cover;
+  object-position: center 18%;
+}
+.service-hero.hero-people .split > .panel img.cover {
+  height: 340px;
+  max-height: 340px;
+  object-position: center 68%;
+}
 .panel { background: #fff; border: 1px solid var(--line); border-radius: 18px; }
 .panel img.cover { width: 100%; height: 280px; object-fit: cover; border-radius: 12px; }
 .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
@@ -286,6 +317,11 @@ footer ul { margin: 0; padding: 0; }
   main { padding-right: 0; }
   .hero-grid, .split, .band-box, .grid.services, .grid.four, .grid.three, .shots, footer .grid { grid-template-columns: 1fr 1fr; }
   .hero-grid, .split, .band-box { grid-template-columns: 1fr; }
+  .page-hero .service-split {
+    grid-template-columns: 1fr;
+    grid-template-areas: "copy" "photo" "price";
+  }
+  .page-hero .service-split > .panel { min-height: 360px; }
   .consult-visual { min-height: 0; }
   .consult-visual img { min-height: 0; height: 240px; }
   .value-grid { grid-template-columns: 1fr 1fr; }
