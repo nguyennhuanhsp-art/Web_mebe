@@ -198,3 +198,5 @@ add_action('wp_head', function () {
     echo '<meta name="twitter:description" content="' . esc_attr($desc) . '" />' . "\n";
     echo '<meta name="twitter:image" content="' . esc_url($share) . '" />' . "\n";
 }, 1);
+
+require_once get_template_directory() . '/shop-desk.php';

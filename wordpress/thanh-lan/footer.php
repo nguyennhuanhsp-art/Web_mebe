@@ -7,6 +7,9 @@
         <li><a href="<?php echo esc_url(home_url('/gioi-thieu/')); ?>">Giới thiệu</a></li>
         <li><a href="<?php echo esc_url(home_url('/dich-vu/')); ?>">Dịch Vụ</a></li>
         <li><a href="<?php echo esc_url(function_exists('wc_get_page_permalink') ? wc_get_page_permalink('shop') : home_url('/cua-hang/')); ?>">Cửa hàng</a></li>
+        <?php if (function_exists('thanh_lan_desk_can') && thanh_lan_desk_can()) : ?>
+        <li><a href="<?php echo esc_url(home_url('/quan-tri-cua-hang/')); ?>">Quản lý cửa hàng</a></li>
+        <?php endif; ?>
         <li><a href="<?php echo esc_url(home_url('/kien-thuc/')); ?>">Kiến thức</a></li>
         <li><a href="<?php echo esc_url(home_url('/tu-van/')); ?>">Nhận tư vấn</a></li>
       </ul></div>
