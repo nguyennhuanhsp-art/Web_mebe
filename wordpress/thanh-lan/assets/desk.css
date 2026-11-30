@@ -101,41 +101,8 @@ td img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
 .desk-list { margin: 0; padding-left: 18px; }
 .desk-list li { margin: 8px 0; }
 .desk-form .desk-hint { font-weight: 400; grid-column: 1 / -1; }
-.desk-wide { width: min(1180px, calc(100% - 28px)); }
-.desk-write { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr); gap: 18px; align-items: start; }
-.desk-media-bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; }
-.desk-media-bar button, .desk-block-tools button {
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 8px 12px;
-  cursor: pointer;
-  color: var(--ink);
-}
-.desk-media-bar button { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
-.desk-blocks { display: flex; flex-direction: column; gap: 10px; }
-.desk-block { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: #fff; }
-.desk-block-bar { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 8px; }
-.desk-block-bar strong { color: var(--ink); }
-.desk-block-tools { display: flex; gap: 6px; flex-wrap: wrap; }
-.desk-block textarea { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-.desk-block-preview img, .desk-block-preview video { width: min(100%, 280px); height: auto; border-radius: 12px; display: block; background: #f4f7fa; }
-.desk-block label { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; font-weight: 600; color: var(--ink); }
-.desk-block label input { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-weight: 400; }
-.desk-preview { position: sticky; top: 12px; background: #f7fbfe; border-radius: 16px; padding: 14px; }
-.desk-preview h2 { font-size: 1rem; }
-.desk-preview-split { display: flex; gap: 12px; align-items: flex-start; }
-.desk-preview-split article { flex: 1 1 auto; min-width: 0; }
-.desk-preview article h3 { margin: 0 0 8px; color: var(--ink); font-size: 1.15rem; }
-.desk-preview article p { margin: 0 0 8px; }
-.desk-preview figure.wp-block-image, .desk-preview figure.wp-block-video { width: min(100%, 280px); margin: 12px auto; }
-.desk-preview figure img, .desk-preview figure video { width: 100%; height: auto; border-radius: 12px; display: block; background: #111; }
-.desk-preview figcaption { color: #738496; font-size: 0.82rem; text-align: center; margin-top: 6px; }
-.desk-preview figure.panel { flex: 0 0 108px; margin: 0; background: #fff; border-radius: 12px; padding: 6px; }
-.desk-preview figure.panel::before { content: "Ảnh cạnh bài"; display: block; color: #738496; font-size: 0.72rem; margin-bottom: 4px; }
-.desk-preview figure.panel img { width: 100%; height: 84px; border-radius: 10px; object-fit: cover; }
 @media (max-width: 760px) {
-  .desk-form, .desk-stats, .desk-write { grid-template-columns: 1fr; }
+  .desk-form, .desk-stats { grid-template-columns: 1fr; }
   .desk-bar { flex-wrap: wrap; }
   .desk-preview { position: static; }
 }
