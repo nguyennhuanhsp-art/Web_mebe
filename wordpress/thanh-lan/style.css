@@ -52,6 +52,48 @@ Text Domain: thanh-lan
   margin: 0;
   box-sizing: border-box;
 }
+.product-sale-price {
+  margin: 8px 14px 10px;
+  color: var(--blue-dark);
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+.woocommerce div.product .product-sale-price { text-align: center; }
+.product-slider { position: relative; }
+.woocommerce div.product div.images.product-slider img,
+.woocommerce div.product div.images.product-slider video {
+  display: none;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 640px;
+  aspect-ratio: auto;
+  object-fit: contain;
+  margin: 0 auto;
+  padding: 0;
+  background: #f7f4f2;
+  border-radius: 16px;
+}
+.woocommerce div.product div.images.product-slider .is-on { display: block; }
+.product-nav {
+  position: absolute;
+  top: 42%;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--blue-dark);
+  font-size: 1.7rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(20, 40, 60, 0.16);
+}
+.product-nav.prev { left: 8px; }
+.product-nav.next { right: 8px; }
+.product-dots { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+.product-dots button { width: 10px; height: 10px; border: 0; border-radius: 50%; padding: 0; background: #d7e1ea; }
+.product-dots button.is-on { background: var(--pink); }
 .woocommerce ul.products li.product .woocommerce-loop-product__title,
 .woocommerce div.product .product_title { padding: 0 14px; }
 .woocommerce ul.products li.product .woocommerce-loop-product__title {

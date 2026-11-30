@@ -19,8 +19,8 @@ add_action('wp_enqueue_scripts', function () {
         null
     );
     wp_enqueue_style('thanh-lan-site', get_template_directory_uri() . '/assets/site.css', array('thanh-lan-fonts'), '1.9.3');
-    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.3.5');
-    wp_enqueue_script('thanh-lan-site', get_template_directory_uri() . '/assets/site.js', array(), '1.7.6', true);
+    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.3.6');
+    wp_enqueue_script('thanh-lan-site', get_template_directory_uri() . '/assets/site.js', array(), '1.7.7', true);
     wp_localize_script('thanh-lan-site', 'thanhLanLead', array(
         'ajax' => admin_url('admin-ajax.php'),
         'nonce' => wp_create_nonce('thanh_lan_lead'),
@@ -156,6 +156,60 @@ function thanh_lan_product_label() {
 }
 add_action('woocommerce_shop_loop_item_title', 'thanh_lan_product_label', 5);
 add_action('woocommerce_single_product_summary', 'thanh_lan_product_label', 4);
+
+function thanh_lan_is_tram($product) {
+    return $product && $product->get_slug() === 'tinh-dau-tram-bao-ngoc';
+}
+
+function thanh_lan_tram_price() {
+    global $product;
+    if (!thanh_lan_is_tram($product)) {
+        return;
+    }
+    echo '<p class="product-sale-price">Dầu tràm 210.000đ</p>';
+}
+add_action('woocommerce_after_shop_loop_item_title', 'thanh_lan_tram_price', 6);
+add_action('woocommerce_single_product_summary', 'thanh_lan_tram_price', 6);
+
+function thanh_lan_product_slider() {
+    global $product;
+    if (!thanh_lan_is_tram($product)) {
+        woocommerce_show_product_images();
+        return;
+    }
+    $slides = array(
+        array('image', 325, 'Chai tinh dầu tràm Bảo Ngọc 50 ml'),
+        array('image', 323, 'Hộp tinh dầu tràm Bảo Ngọc 50 ml'),
+        array('image', 326, 'Chai tinh dầu tràm Bảo Ngọc đặt trên đá giữa lá tràm'),
+        array('image', 327, 'Chai tinh dầu tràm Bảo Ngọc đặt trên đá cạnh suối'),
+        array('video', 324, 'Video tinh dầu tràm Bảo Ngọc'),
+    );
+    echo '<div class="images product-slider" data-product-slider>';
+    echo '<div class="product-slides">';
+    foreach ($slides as $slide) {
+        if ($slide[0] === 'video') {
+            $url = wp_get_attachment_url($slide[1]);
+            echo '<video class="product-slide" controls playsinline preload="metadata" aria-label="' . esc_attr($slide[2]) . '"><source src="' . esc_url($url) . '" type="video/mp4" /></video>';
+            continue;
+        }
+        $image = wp_get_attachment_image($slide[1], 'large', false, array(
+            'class' => 'product-slide',
+            'alt' => $slide[2],
+            'loading' => 'eager',
+        ));
+        echo $image ? $image : '';
+    }
+    echo '</div>';
+    echo '<button class="product-nav prev" type="button" aria-label="Ảnh trước">‹</button>';
+    echo '<button class="product-nav next" type="button" aria-label="Ảnh sau">›</button>';
+    echo '<div class="product-dots">';
+    foreach ($slides as $index => $slide) {
+        echo '<button type="button" aria-label="Xem ảnh ' . ($index + 1) . '"></button>';
+    }
+    echo '</div></div>';
+}
+remove_action('woocommerce_before_single_product_summary', 'woocommerce_show_product_images', 20);
+add_action('woocommerce_before_single_product_summary', 'thanh_lan_product_slider', 20);
 
 function thanh_lan_quote_button($centered = false) {
     global $product;

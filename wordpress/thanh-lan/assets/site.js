@@ -2,6 +2,30 @@ if (window.location.hash === "#admin") {
   window.location.replace("/wp-admin/edit.php?post_type=product");
 }
 
+document.querySelectorAll("[data-product-slider]").forEach((box) => {
+  const slides = Array.from(box.querySelectorAll(".product-slides > *"));
+  const dots = Array.from(box.querySelectorAll(".product-dots button"));
+  if (!slides.length) return;
+  let index = 0;
+  const show = (next) => {
+    index = (next + slides.length) % slides.length;
+    slides.forEach((slide, i) => {
+      slide.classList.toggle("is-on", i === index);
+      if (slide.tagName === "VIDEO" && i !== index) slide.pause();
+    });
+    dots.forEach((dot, i) => {
+      dot.classList.toggle("is-on", i === index);
+      dot.setAttribute("aria-current", i === index ? "true" : "false");
+    });
+  };
+  show(0);
+  const prev = box.querySelector(".prev");
+  const next = box.querySelector(".next");
+  if (prev) prev.addEventListener("click", () => show(index - 1));
+  if (next) next.addEventListener("click", () => show(index + 1));
+  dots.forEach((dot, i) => dot.addEventListener("click", () => show(i)));
+});
+
 document.querySelectorAll(".hero-slides").forEach((box) => {
   const shots = Array.from(box.querySelectorAll("img"));
   if (!shots.length) return;
