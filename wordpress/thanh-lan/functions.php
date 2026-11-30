@@ -18,8 +18,8 @@ add_action('wp_enqueue_scripts', function () {
         array(),
         null
     );
-    wp_enqueue_style('thanh-lan-site', get_template_directory_uri() . '/assets/site.css', array('thanh-lan-fonts'), '1.8.8');
-    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.3.4');
+    wp_enqueue_style('thanh-lan-site', get_template_directory_uri() . '/assets/site.css', array('thanh-lan-fonts'), '1.8.9');
+    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.3.5');
     wp_enqueue_script('thanh-lan-site', get_template_directory_uri() . '/assets/site.js', array(), '1.7.6', true);
     wp_localize_script('thanh-lan-site', 'thanhLanLead', array(
         'ajax' => admin_url('admin-ajax.php'),
@@ -123,16 +123,36 @@ function thanh_lan_product_blurb() {
 }
 add_action('woocommerce_after_shop_loop_item_title', 'thanh_lan_product_blurb', 8);
 
+function thanh_lan_use_label($product_id) {
+    $terms = get_the_terms($product_id, 'product_cat');
+    $slugs = array();
+    if ($terms && !is_wp_error($terms)) {
+        foreach ($terms as $term) {
+            $slugs[] = $term->slug;
+        }
+    }
+    if (in_array('cham-soc-bau', $slugs, true)) {
+        return array('Bầu và mẹ sau sinh', 'for-both');
+    }
+    if (in_array('cham-soc-be', $slugs, true)) {
+        return array('Bé', 'for-baby');
+    }
+    if (in_array('cham-soc-me', $slugs, true)) {
+        return array('Mẹ sau sinh', 'for-mother');
+    }
+    return array('', '');
+}
+
 function thanh_lan_product_label() {
     global $product;
     if (!$product) {
         return;
     }
-    $terms = get_the_terms($product->get_id(), 'product_cat');
-    if (!$terms || is_wp_error($terms)) {
+    list($text, $class) = thanh_lan_use_label($product->get_id());
+    if ($text === '') {
         return;
     }
-    echo '<p class="product-label">' . esc_html($terms[0]->name) . '</p>';
+    echo '<p class="product-label ' . esc_attr($class) . '">' . esc_html($text) . '</p>';
 }
 add_action('woocommerce_shop_loop_item_title', 'thanh_lan_product_label', 5);
 add_action('woocommerce_single_product_summary', 'thanh_lan_product_label', 4);

@@ -185,9 +185,12 @@ main { padding-right: 58px; }
   color: var(--blue-dark);
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-transform: none;
 }
+.product-label.for-both, .product-label.static.for-both { background: #fde7ef; color: var(--pink-dark); }
+.product-label.for-mother, .product-label.static.for-mother { background: #e7f5fc; color: var(--blue-dark); }
+.product-label.for-baby, .product-label.static.for-baby { background: #e7f6ee; color: #1d7a45; }
 .shop-note {
   background: #fff;
   border-radius: 16px;
