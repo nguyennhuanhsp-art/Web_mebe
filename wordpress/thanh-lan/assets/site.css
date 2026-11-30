@@ -208,7 +208,9 @@ main { padding-right: 58px; }
 .grid.packs { grid-template-columns: 1fr; align-items: start; }
 .pack-featured { grid-column: 1 / -1; border: 2px solid var(--pink); }
 .pack-row { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; align-items: start; }
-.pack-poster { width: min(100%, 420px); height: auto; border-radius: 12px; display: block; margin: 0 auto; }
+.pack-poster { width: 100%; max-width: 640px; height: auto; border-radius: 12px; display: block; margin: 0 auto; }
+.price-sheet { width: min(100%, 760px); margin: 8px auto 22px; }
+.price-sheet img { width: 100%; height: auto; display: block; border-radius: 16px; }
 .pack-badge { display: inline-block; margin: 0 0 8px; padding: 4px 10px; border-radius: 999px; background: var(--pink); color: #fff; font-size: 0.78rem; font-weight: 700; }
 .pack-note { color: var(--muted); font-size: 0.86rem; }
 .more { color: var(--pink-dark); font-weight: 700; font-size: 0.9rem; }
