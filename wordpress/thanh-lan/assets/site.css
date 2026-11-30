@@ -204,6 +204,13 @@ main { padding-right: 58px; }
 .card h3 { font-size: 1.12rem; }
 .card p { color: var(--muted); font-size: 0.92rem; flex: 1; }
 .price { color: var(--blue-dark); font-weight: 800; margin-bottom: 8px; }
+.price-old { color: var(--muted); font-weight: 600; text-decoration: line-through; margin-right: 8px; }
+.grid.packs { grid-template-columns: 1fr; align-items: start; }
+.pack-featured { grid-column: 1 / -1; border: 2px solid var(--pink); }
+.pack-row { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; align-items: start; }
+.pack-poster { width: min(100%, 420px); height: auto; border-radius: 12px; display: block; margin: 0 auto; }
+.pack-badge { display: inline-block; margin: 0 0 8px; padding: 4px 10px; border-radius: 999px; background: var(--pink); color: #fff; font-size: 0.78rem; font-weight: 700; }
+.pack-note { color: var(--muted); font-size: 0.86rem; }
 .more { color: var(--pink-dark); font-weight: 700; font-size: 0.9rem; }
 
 .page-hero { padding: 28px 0 8px; }
@@ -318,7 +325,8 @@ footer ul { margin: 0; padding: 0; }
   .sub { width: 100%; }
   .search { display: none; }
   main { padding-right: 0; }
-  .hero-grid, .split, .band-box, .grid.services, .grid.four, .grid.three, .shots, footer .grid { grid-template-columns: 1fr 1fr; }
+  .hero-grid, .split, .band-box, .grid.services, .grid.four, .grid.three, .grid.packs, .pack-row, .shots, footer .grid { grid-template-columns: 1fr 1fr; }
+  .pack-row { grid-template-columns: 1fr; }
   .hero-grid, .split, .band-box { grid-template-columns: 1fr; }
   .page-hero .service-split {
     grid-template-columns: 1fr;
@@ -332,7 +340,7 @@ footer ul { margin: 0; padding: 0; }
   .nav-cta { display: none; }
 }
 @media (max-width: 680px) {
-  .grid.services, .grid.four, .grid.three, .shots, footer .grid, .facts, .belief-top, .value-grid { grid-template-columns: 1fr; }
+  .grid.services, .grid.four, .grid.three, .grid.packs, .shots, footer .grid, .facts, .belief-top, .value-grid { grid-template-columns: 1fr; }
   .frame img, .card img, .panel img.cover, .hero-slides { height: 210px; }
   .shop-home .card img, .service-home .card img, .knowledge-home .card img, img.shop-frame, .panel img.shop-frame { height: auto; }
   .dock a.fb span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

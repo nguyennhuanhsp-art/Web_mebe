@@ -196,10 +196,10 @@ function thanh_lan_home_layout_run() {
 
     $pages = array(
         'dich-vu' => '<section class="section"><div class="wrap"><p class="crumbs"><a href="' . $home . '">Trang chủ</a> / Dịch Vụ</p><h2>Dịch vụ</h2><p class="intro">Chọn dịch vụ để đọc nội dung. Bảng giá nằm ở cuối mỗi trang.</p><div class="grid services">'
-            . tl_card('tam-cho-be.jpg', 'Tắm cho bé', 'Tắm bé sơ sinh', 'Massage, tắm, vệ sinh và hơ lá trầu tại nhà.', $u('tam-be/'), 'Xem dịch vụ')
-            . tl_card('cham-me-tai-nha-1.jpg', 'Chăm sóc mẹ', 'Chăm sóc mẹ sau sinh', 'Liệu trình 10, 20 hoặc 30 ngày.', $u('cham-soc-me-be/'), 'Xem dịch vụ')
-            . tl_card('cham-me-tai-nha-1.jpg', 'Chăm mẹ', 'Thông tắc tia sữa', 'Theo tình trạng, trong liệu trình mẹ.', $u('thong-tac-tia-sua/'), 'Xem dịch vụ')
-            . tl_card('cham-me-tai-nha-3.jpg', 'Xông', 'Liệu trình giảm eo', 'Trong gói mẹ 20 ngày và 30 ngày.', $u('giam-eo/'), 'Xem dịch vụ')
+            . tl_card('tam-cho-be.jpg', 'Tắm cho bé', 'Tắm bé sơ sinh', '15 ngày 2.600.000đ. 30 ngày 4.500.000đ.', $u('tam-be/'), 'Xem dịch vụ')
+            . tl_card('cham-me-tai-nha-1.jpg', 'Chăm sóc mẹ', 'Chăm sóc mẹ sau sinh', 'Cơ bản 20 ngày 7.900.000đ, 30 ngày 9.000.000đ. Gói 30 ngày được chọn nhiều nhất.', $u('cham-soc-me-be/'), 'Xem dịch vụ')
+            . tl_card('cham-me-tai-nha-1.jpg', 'Chăm mẹ', 'Thông tắc tia sữa', '800.000đ mỗi buổi.', $u('thong-tac-tia-sua/'), 'Xem dịch vụ')
+            . tl_card('cham-me-tai-nha-3.jpg', 'Xông', 'Liệu trình giảm eo', '10 ngày 4.500.000đ. 20 ngày còn 8.500.000đ. 30 ngày còn 9.500.000đ.', $u('giam-eo/'), 'Xem dịch vụ')
             . '</div></div></section>',
         'tam-be' => '<section class="page-hero"><div class="wrap split"><div><p class="crumbs"><a href="' . $home . '">Trang chủ</a> / <a href="' . $u('dich-vu/') . '">Dịch Vụ</a> / Tắm và massage bé</p>'
             . '<p class="kicker">Dịch vụ cho bé</p><h1>Tắm và massage bé</h1><p class="lead">Mỗi buổi 45 phút tại nhà. Bé được massage, tắm, vệ sinh và hơ lá trầu nếu mẹ muốn dùng.</p>'
@@ -210,18 +210,20 @@ function thanh_lan_home_layout_run() {
             . '<figure>' . tl_img('ho-la-trau-2.jpg', 'Hơ lá trầu') . '<figcaption class="caption">Hơ lá trầu giữ ấm.</figcaption></figure>'
             . '<figure>' . tl_img('tam-be.jpg', 'Bế bé sau buổi') . '<figcaption class="caption">Giữ ấm sau tắm.</figcaption></figure></div>'
             . '<div class="wrap" style="margin-top:28px"><h2>Bảng giá</h2><p class="intro">Gói tính theo số ngày, không tính lẻ từng buổi.</p><div class="grid three">'
-            . '<article class="panel"><h3>15 ngày</h3><p class="price">2.550.000đ</p><p>Chăm sóc phục hồi.</p></article>'
+            . '<article class="panel"><h3>15 ngày</h3><p class="price">2.600.000đ</p><p>Chăm sóc phục hồi.</p></article>'
             . '<article class="panel"><h3>30 ngày</h3><p class="price">4.500.000đ</p><p>Chăm sóc chuyên sâu.</p></article></div>'
             . '<p style="margin-top:16px"><button class="btn" type="button" data-book="Liệu trình bé 15 ngày hoặc 30 ngày">Đặt lịch gói này</button></p></div></section>',
         'cham-soc-me-be' => '<section class="page-hero"><div class="wrap split"><div><p class="crumbs"><a href="' . $home . '">Trang chủ</a> / <a href="' . $u('dich-vu/') . '">Dịch Vụ</a> / Chăm sóc mẹ sau sinh</p>'
-            . '<p class="kicker">Dịch vụ cho mẹ</p><h1>Chăm sóc mẹ sau sinh</h1><p class="lead">Kỹ thuật viên đến nhà, mỗi buổi 90 phút. Mẹ chọn 10, 20 hoặc 30 ngày.</p>'
+            . '<p class="kicker">Dịch vụ cho mẹ</p><h1>Chăm sóc mẹ sau sinh</h1><p class="lead">Kỹ thuật viên đến nhà, mỗi buổi 90 phút. Mẹ chọn gói cơ bản hoặc gói VIP.</p>'
             . '<p>Buổi đầu hỏi ngày sinh, sinh thường hay sinh mổ, và chỗ mẹ đang đau. Massage vai, lưng và chân. Bụng chỉ làm khi mẹ đã được cho phép, không đè lên vết mổ còn đau. Thông tuyến sữa làm theo tình trạng, trong cùng buổi.</p></div>'
             . '<figure class="panel">' . tl_img('cham-me-tai-nha-1.jpg', 'Chăm sóc mẹ tại nhà', 'cover') . '</figure></div>'
-            . '<div class="wrap" style="margin-top:28px"><h2>Bảng giá</h2><div class="grid three" style="margin-top:16px">'
-            . '<article class="panel"><h3>10 ngày</h3><p class="price">4.500.000đ</p><p>Chăm sóc phục hồi.</p>' . $me10 . '</article>'
-            . '<article class="panel"><h3>20 ngày</h3><p class="price">8.700.000đ</p><p>Chăm sóc chuyên sâu, có máy EMS và nằm máy rung giảm eo.</p>' . $me20 . '</article>'
-            . '<article class="panel"><h3>30 ngày</h3><p class="price">11.250.000đ</p><p>Chăm sóc toàn diện, có máy EMS và nằm máy rung giảm eo.</p>' . $me30 . '</article></div>'
-            . '<p style="margin-top:16px"><button class="btn" type="button" data-book="Liệu trình mẹ 10, 20 hoặc 30 ngày">Đặt lịch gói này</button></p></div></section>',
+            . '<div class="wrap" style="margin-top:28px"><h2>Gói cơ bản</h2><p class="intro">Mỗi buổi 90 phút. Gói 30 ngày là gói được chọn nhiều nhất.</p><div class="grid packs">'
+            . '<article class="panel pack-featured"><p class="pack-badge">Được chọn nhiều nhất</p><h3>30 ngày cơ bản</h3><p class="price">9.000.000đ</p><p>Chăm sóc phục hồi.</p>' . str_replace('Định hình săn chắc bụng 5 lần', 'Định hình săn chắc bụng: 5 lần', $me10) . '<p class="pack-note">Nhàu là sản phẩm tặng kèm, không quy đổi dưới bất kỳ hình thức nào.</p></article>'
+            . '<article class="panel"><h3>20 ngày cơ bản</h3><p class="price">7.900.000đ</p><p>Chăm sóc phục hồi.</p>' . str_replace('Định hình săn chắc bụng 5 lần', 'Định hình săn chắc bụng: 2 lần', $me10) . '<p class="pack-note">Nhàu là sản phẩm tặng kèm, không quy đổi dưới bất kỳ hình thức nào.</p></article></div>'
+            . '<h2>Gói VIP</h2><div class="grid packs">'
+            . '<article class="panel"><h3>10 ngày VIP</h3><p class="price">4.500.000đ</p><p>Chăm sóc phục hồi.</p></article>'
+            . '<article class="panel"><h3>20 ngày VIP</h3><p class="price">8.700.000đ</p><p>Chăm sóc chuyên sâu, có máy EMS và nằm máy rung giảm eo.</p>' . $me20 . '</article>'
+            . '<article class="panel"><h3>30 ngày VIP</h3><p class="price">11.250.000đ</p><p>Chăm sóc toàn diện, có máy EMS và nằm máy rung giảm eo.</p>' . $me30 . '</article></div></div></section>',
         'o-cu-tai-nha' => '<section class="page-hero"><div class="wrap split"><div><p class="crumbs"><a href="' . $home . '">Trang chủ</a> / <a href="' . $u('dich-vu/') . '">Dịch Vụ</a> / Combo mẹ và bé</p>'
             . '<p class="kicker">Dịch vụ cho mẹ</p><h1>Combo mẹ và bé</h1><p class="lead">Một lịch đến nhà: mẹ 90 phút, bé 45 phút. Thanh Lan làm phần chăm sóc, rồi để mẹ tự làm tiếp những việc nhẹ.</p>'
             . '<p>Bé được massage, tắm, hơ lá trầu, hỗ trợ ti và vỗ ợ. Mẹ được gội, đắp mặt, massage, quấn muối, xông và ngâm chân theo số lần của gói.</p></div>'
@@ -236,15 +238,15 @@ function thanh_lan_home_layout_run() {
             . '<button class="btn" type="button" data-book="Chăm sóc bầu tại nhà">Đặt lịch dịch vụ này</button></div>'
             . '<figure class="panel">' . tl_img('doi-ngu-6.jpg', 'Đội ngũ Thanh Lan', 'cover') . '</figure></div></section>',
         'thong-tac-tia-sua' => '<section class="page-hero"><div class="wrap split"><div><p class="crumbs"><a href="' . $home . '">Trang chủ</a> / <a href="' . $u('dich-vu/') . '">Dịch Vụ</a> / Thông tắc tia sữa</p>'
-            . '<p class="kicker">Dịch vụ cho mẹ</p><h1>Thông tắc tia sữa</h1><p class="lead">Massage ngực và thông tuyến sữa làm theo tình trạng, trong buổi chăm mẹ.</p>'
+            . '<p class="kicker">Dịch vụ cho mẹ</p><h1>Thông tắc tia sữa</h1><p class="lead">Mỗi buổi 800.000đ. Kỹ thuật viên kiểm tra ngực, vệ sinh và massage điểm tắc.</p>'
             . '<p>Mẹ cho bú hoặc hút bên đang căng trước. Kỹ thuật viên hỏi bên nào cứng, có sốt hay không, và dừng nếu mẹ đau quá mức chịu được. Sốt, vết đỏ lan hoặc ngực vẫn cứng sau nhiều giờ thì mẹ cần gặp bác sĩ.</p></div>'
             . '<figure class="panel">' . tl_img('cham-me-tai-nha-1.jpg', 'Chăm sóc mẹ tại nhà', 'cover') . '</figure></div>'
-            . '<div class="wrap" style="margin-top:28px"><h2>Bảng giá</h2><p>Không tách giá từng buổi. Việc này nằm trong liệu trình mẹ 10, 20 và 30 ngày.</p><p><a class="btn" href="' . $u('cham-soc-me-be/') . '">Xem bảng giá liệu trình mẹ</a></p></div></section>',
+            . '<div class="wrap" style="margin-top:28px"><h2>Bảng giá</h2><p class="price">800.000đ / buổi</p><ul class="clean"><li>Kiểm tra ngực</li><li>Vệ sinh bầu ngực</li><li>Vệ sinh đầu ti bằng khăn ấm</li><li>Làm ấm bầu ngực bằng máy trị liệu sóng ánh sáng Terahertz</li><li>Massage bầu ngực, tìm điểm tắc, dây tan điểm tắc</li><li>Kết hợp máy hút sữa nếu có</li></ul></div></section>',
         'giam-eo' => '<section class="page-hero"><div class="wrap split"><div><p class="crumbs"><a href="' . $home . '">Trang chủ</a> / <a href="' . $u('dich-vu/') . '">Dịch Vụ</a> / Giảm eo sau sinh</p>'
-            . '<p class="kicker">Dịch vụ cho mẹ</p><h1>Giảm eo sau sinh</h1><p class="lead">Định hình eo làm trong liệu trình mẹ, bằng máy EMS và nằm máy rung. Không bán lẻ một buổi.</p>'
+            . '<p class="kicker">Dịch vụ cho mẹ</p><h1>Giảm eo sau sinh</h1><p class="lead">Liệu trình giảm eo 10, 20 hoặc 30 ngày.</p>'
             . '<p>Mẹ bắt đầu khi vết mổ đã liền và đi lại thoải mái. Bụng mổ chưa được đè.</p></div>'
             . '<figure class="panel">' . tl_img('cham-me-tai-nha-3.jpg', 'Phục hồi sau sinh tại nhà', 'cover') . '</figure></div>'
-            . '<div class="wrap" style="margin-top:28px"><h2>Bảng giá</h2><div class="grid three"><article class="panel"><h3>20 ngày</h3><p class="price">8.700.000đ</p><p>10 lần máy EMS, kèm nằm máy rung giảm eo.</p></article><article class="panel"><h3>30 ngày</h3><p class="price">11.250.000đ</p><p>15 lần máy EMS, kèm nằm máy rung giảm eo.</p></article></div><p style="margin-top:16px"><a class="btn" href="' . $u('cham-soc-me-be/') . '">Xem đủ liệu trình mẹ</a></p></div></section>',
+            . '<div class="wrap" style="margin-top:28px"><h2>Bảng giá</h2><div class="grid three"><article class="panel"><h3>10 ngày</h3><p class="price">4.500.000đ</p></article><article class="panel"><h3>20 ngày</h3><p class="price"><span class="price-old">9.500.000đ</span>8.500.000đ</p></article><article class="panel"><h3>30 ngày</h3><p class="price"><span class="price-old">13.500.000đ</span>9.500.000đ</p></article></div></div></section>',
     );
 
     foreach ($pages as $slug => $content) {
