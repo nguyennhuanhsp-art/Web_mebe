@@ -60,9 +60,10 @@ Text Domain: thanh-lan
 }
 .woocommerce div.product .product-sale-price { text-align: center; }
 .product-slider { position: relative; }
+.product-slider .product-slides { position: relative; }
 .woocommerce div.product div.images.product-slider img,
 .woocommerce div.product div.images.product-slider video {
-  display: none;
+  display: block;
   width: auto;
   max-width: 100%;
   height: auto;
@@ -73,8 +74,20 @@ Text Domain: thanh-lan
   padding: 0;
   background: #f7f4f2;
   border-radius: 16px;
+  opacity: 0;
+  visibility: hidden;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  pointer-events: none;
 }
-.woocommerce div.product div.images.product-slider .is-on { display: block; }
+.woocommerce div.product div.images.product-slider .is-on {
+  opacity: 1;
+  visibility: visible;
+  position: relative;
+  pointer-events: auto;
+}
 .product-nav {
   position: absolute;
   top: 42%;
