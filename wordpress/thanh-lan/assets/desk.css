@@ -98,6 +98,9 @@ td img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
 .desk-stats strong { color: var(--ink); font-size: 1.25rem; }
 .desk-trash { margin-top: 8px; }
 .desk-pages { margin-top: 12px; }
+.desk-list { margin: 0; padding-left: 18px; }
+.desk-list li { margin: 8px 0; }
+.desk-form .desk-hint { font-weight: 400; grid-column: 1 / -1; }
 @media (max-width: 760px) {
   .desk-form, .desk-stats { grid-template-columns: 1fr; }
   .desk-bar { flex-wrap: wrap; }

@@ -14,8 +14,39 @@ function thanh_lan_desk_is_request() {
 }
 
 function thanh_lan_desk_can() {
-    return is_user_logged_in() && (current_user_can('manage_woocommerce') || current_user_can('edit_products'));
+    return is_user_logged_in() && (current_user_can('manage_woocommerce') || current_user_can('edit_products') || current_user_can('edit_posts'));
 }
+
+function thanh_lan_desk_topics() {
+    return array(
+        'me-bau-can-biet' => 'Mẹ bầu cần biết',
+        'me-sau-sinh-can-biet' => 'Mẹ sau sinh cần biết',
+        'huong-dan-cham-soc-be' => 'Hướng dẫn chăm sóc bé',
+        'dau-an-thanh-lan' => 'Dấu ấn Thanh Lan',
+    );
+}
+
+add_filter('show_admin_bar', function ($show) {
+    if (current_user_can('manage_options')) {
+        return $show;
+    }
+    if (current_user_can('manage_woocommerce') || current_user_can('edit_products')) {
+        return false;
+    }
+    return $show;
+});
+
+add_action('init', function () {
+    $role = get_role('shop_manager');
+    if (!$role) {
+        return;
+    }
+    foreach (array('edit_posts', 'edit_published_posts', 'publish_posts', 'delete_posts', 'delete_published_posts', 'upload_files') as $cap) {
+        if (!$role->has_cap($cap)) {
+            $role->add_cap($cap);
+        }
+    }
+}, 20);
 
 function thanh_lan_desk_nonce_ok() {
     $nonce = isset($_POST['thanh_lan_desk_nonce']) ? sanitize_text_field(wp_unslash($_POST['thanh_lan_desk_nonce'])) : '';
@@ -84,7 +115,16 @@ function thanh_lan_desk_handle() {
         wp_logout();
         thanh_lan_desk_redirect(array());
     }
-    if (!thanh_lan_desk_can() || !function_exists('wc_get_product')) {
+    if (!thanh_lan_desk_can()) {
+        thanh_lan_desk_redirect(array('notice' => 'forbidden'));
+    }
+    if ($action === 'save_story') {
+        thanh_lan_desk_save_story();
+    }
+    if ($action === 'trash_story') {
+        thanh_lan_desk_trash_story();
+    }
+    if (!function_exists('wc_get_product')) {
         thanh_lan_desk_redirect(array('notice' => 'forbidden'));
     }
     if ($action === 'save_product') {
@@ -117,14 +157,17 @@ function thanh_lan_desk_login() {
         thanh_lan_desk_redirect(array('notice' => 'login'));
     }
     delete_transient($gate);
-    if (!user_can($user, 'manage_woocommerce') && !user_can($user, 'edit_products')) {
+    if (!user_can($user, 'manage_woocommerce') && !user_can($user, 'edit_products') && !user_can($user, 'edit_posts')) {
         wp_logout();
         thanh_lan_desk_redirect(array('notice' => 'role'));
     }
-    thanh_lan_desk_redirect(array('tab' => 'products'));
+    thanh_lan_desk_redirect(array('tab' => 'overview'));
 }
 
 function thanh_lan_desk_save_product() {
+    if (!current_user_can('manage_woocommerce') && !current_user_can('edit_products')) {
+        thanh_lan_desk_redirect(array('tab' => 'products', 'notice' => 'forbidden'));
+    }
     $id = isset($_POST['product_id']) ? absint($_POST['product_id']) : 0;
     $name = isset($_POST['product_name']) ? sanitize_text_field(wp_unslash($_POST['product_name'])) : '';
     if ($name === '') {
@@ -240,18 +283,24 @@ function thanh_lan_desk_notice() {
         'saved' => 'Đã lưu sản phẩm.',
         'trashed' => 'Đã đưa sản phẩm vào thùng rác.',
         'order' => 'Đã cập nhật trạng thái đơn.',
+        'story' => 'Đã lưu bài viết. Bài đang hiện trong mục Kiến thức.',
+        'story-draft' => 'Đã lưu bản nháp. Bài chưa hiện trên web.',
+        'story-image' => 'Bài đã lưu, nhưng ảnh không hợp lệ hoặc nặng hơn 8MB.',
+        'story-trash' => 'Đã đưa bài vào thùng rác.',
+        'story-name' => 'Cần nhập tiêu đề bài.',
+        'topic' => 'Chọn một mục trong Kiến thức.',
     );
     if (!isset($map[$code])) {
         return;
     }
-    $ok = in_array($code, array('saved', 'trashed', 'order'), true);
+    $ok = in_array($code, array('saved', 'trashed', 'order', 'story', 'story-draft', 'story-trash', 'story-image'), true);
     echo '<p class="desk-note ' . ($ok ? 'ok' : 'bad') . '">' . esc_html($map[$code]) . '</p>';
 }
 
 function thanh_lan_desk_screen() {
-    $tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : 'products';
-    if (!in_array($tab, array('products', 'product', 'orders', 'report'), true)) {
-        $tab = 'products';
+    $tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : 'overview';
+    if (!in_array($tab, array('overview', 'products', 'product', 'stories', 'story', 'orders', 'report'), true)) {
+        $tab = 'overview';
     }
     if (!thanh_lan_desk_can()) {
         $tab = 'login';
@@ -260,11 +309,14 @@ function thanh_lan_desk_screen() {
     nocache_headers();
     header('X-Robots-Tag: noindex, nofollow', true);
     header('Content-Type: text/html; charset=' . get_bloginfo('charset'));
-    $css = get_template_directory_uri() . '/assets/desk.css?v=1';
+    $css = get_template_directory_uri() . '/assets/desk.css?v=2';
     $titles = array(
-        'login' => 'Đăng nhập quản lý cửa hàng',
+        'login' => 'Đăng nhập quản lý',
+        'overview' => 'Tổng quan',
         'products' => 'Sản phẩm',
         'product' => 'Sửa sản phẩm',
+        'stories' => 'Kiến thức',
+        'story' => 'Đăng bài Kiến thức',
         'orders' => 'Đơn hàng',
         'report' => 'Doanh thu',
     );
@@ -277,7 +329,7 @@ function thanh_lan_desk_screen() {
     echo '<link rel="stylesheet" href="' . esc_url($css) . '" />';
     echo '<link rel="icon" href="' . esc_url(get_template_directory_uri() . '/assets/favicon.ico') . '" /></head><body class="desk">';
     echo '<header class="desk-bar"><a class="desk-brand" href="' . esc_url(home_url('/')) . '">Thanh Lan Spa</a>';
-    echo '<strong>Quản lý cửa hàng</strong>';
+    echo '<strong>Quản lý website</strong>';
     if (thanh_lan_desk_can()) {
         echo '<span class="desk-user">' . esc_html(wp_get_current_user()->display_name) . '</span>';
         echo '<form method="post" action="' . esc_url(thanh_lan_desk_url()) . '">';
@@ -289,19 +341,34 @@ function thanh_lan_desk_screen() {
         thanh_lan_desk_login_view();
     } else {
         echo '<nav class="desk-tabs">';
-        foreach (array('products' => 'Sản phẩm', 'orders' => 'Đơn hàng', 'report' => 'Doanh thu') as $key => $label) {
-            $class = ($tab === $key || ($tab === 'product' && $key === 'products')) ? ' class="on"' : '';
-            echo '<a' . $class . ' href="' . esc_url(thanh_lan_desk_url(array('tab' => $key))) . '">' . esc_html($label) . '</a>';
+        $tabs = array(
+            'overview' => 'Tổng quan',
+            'products' => 'Sản phẩm',
+            'stories' => 'Kiến thức',
+            'orders' => 'Đơn hàng',
+            'report' => 'Doanh thu',
+        );
+        foreach ($tabs as $key => $label) {
+            $on = $tab === $key || ($tab === 'product' && $key === 'products') || ($tab === 'story' && $key === 'stories');
+            echo '<a' . ($on ? ' class="on"' : '') . ' href="' . esc_url(thanh_lan_desk_url(array('tab' => $key))) . '">' . esc_html($label) . '</a>';
         }
         echo '</nav>';
         thanh_lan_desk_notice();
-        echo '<p class="desk-hint">Giá và kho lưu trong WooCommerce. Trang cửa hàng khách xem vẫn là báo giá cho đến khi bật đặt hàng.</p>';
-        if ($tab === 'orders') {
+        if ($tab === 'products' || $tab === 'product') {
+            echo '<p class="desk-hint">Giá và kho lưu trong WooCommerce. Trang cửa hàng khách xem vẫn là báo giá cho đến khi bật đặt hàng.</p>';
+        }
+        if ($tab === 'overview') {
+            thanh_lan_desk_overview();
+        } elseif ($tab === 'orders') {
             thanh_lan_desk_orders_view();
         } elseif ($tab === 'report') {
             thanh_lan_desk_report_view();
         } elseif ($tab === 'product') {
             thanh_lan_desk_product_view();
+        } elseif ($tab === 'stories') {
+            thanh_lan_desk_stories_view();
+        } elseif ($tab === 'story') {
+            thanh_lan_desk_story_view();
         } else {
             thanh_lan_desk_products_view();
         }
@@ -311,7 +378,7 @@ function thanh_lan_desk_screen() {
 
 function thanh_lan_desk_login_view() {
     echo '<section class="desk-card desk-login"><h1>Đăng nhập</h1>';
-    echo '<p>Dùng tài khoản quản trị hoặc quản lý cửa hàng. Khách mua hàng không vào được trang này.</p>';
+    echo '<p>Nhân viên đăng nhập tại đây để đăng bài Kiến thức, đăng sản phẩm và xem đơn. Không cần vào màn hình WordPress. Khách mua hàng không vào được trang này.</p>';
     thanh_lan_desk_notice();
     echo '<form method="post" action="' . esc_url(thanh_lan_desk_url()) . '">';
     echo '<input type="hidden" name="desk_action" value="login" />';
@@ -539,6 +606,264 @@ function thanh_lan_desk_report_view() {
     echo '</tbody></table></div>';
     if (count($orders) >= 300) {
         echo '<p>Bảng này lấy 300 đơn mới nhất trong 30 ngày.</p>';
+    }
+    echo '</section>';
+}
+
+function thanh_lan_desk_story_plain($html) {
+    $html = (string) $html;
+    if ($html === '') {
+        return '';
+    }
+    if (preg_match('/<(?!\/?p\b|br\s*\/?>)/i', $html)) {
+        return $html;
+    }
+    $html = preg_replace('/<br\s*\/?>/i', "\n", $html);
+    $html = preg_replace('/<\/p>\s*<p[^>]*>/i', "\n\n", $html);
+    return trim(wp_strip_all_tags($html));
+}
+
+function thanh_lan_desk_story_html($raw) {
+    $raw = trim((string) $raw);
+    if ($raw === '') {
+        return '';
+    }
+    if (strpos($raw, '<') !== false) {
+        return wp_kses_post($raw);
+    }
+    $html = '';
+    foreach (preg_split("/\n\s*\n/", $raw) as $part) {
+        $part = trim($part);
+        if ($part === '') {
+            continue;
+        }
+        $html .= '<p>' . nl2br(esc_html($part)) . '</p>';
+    }
+    return $html;
+}
+
+function thanh_lan_desk_story_ok($post_id) {
+    $post = get_post($post_id);
+    if (!$post || $post->post_type !== 'post') {
+        return false;
+    }
+    $terms = wp_get_post_terms($post_id, 'category', array('fields' => 'slugs'));
+    if (is_wp_error($terms)) {
+        return false;
+    }
+    return (bool) array_intersect(array_keys(thanh_lan_desk_topics()), $terms);
+}
+
+function thanh_lan_desk_take_image($field) {
+    if (empty($_FILES[$field]['name'])) {
+        return 0;
+    }
+    $size = isset($_FILES[$field]['size']) ? (int) $_FILES[$field]['size'] : 0;
+    if ($size > 8 * MB_IN_BYTES) {
+        return new WP_Error('image', 'large');
+    }
+    require_once ABSPATH . 'wp-admin/includes/file.php';
+    require_once ABSPATH . 'wp-admin/includes/media.php';
+    require_once ABSPATH . 'wp-admin/includes/image.php';
+    $check = wp_check_filetype_and_ext($_FILES[$field]['tmp_name'], $_FILES[$field]['name']);
+    if (empty($check['type']) || strpos($check['type'], 'image/') !== 0) {
+        return new WP_Error('image', 'type');
+    }
+    $attach = media_handle_upload($field, 0);
+    if (is_wp_error($attach)) {
+        return $attach;
+    }
+    return (int) $attach;
+}
+
+function thanh_lan_desk_save_story() {
+    if (!current_user_can('edit_posts') && !current_user_can('manage_woocommerce')) {
+        thanh_lan_desk_redirect(array('tab' => 'stories', 'notice' => 'forbidden'));
+    }
+    $id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    $title = isset($_POST['story_title']) ? sanitize_text_field(wp_unslash($_POST['story_title'])) : '';
+    $topic = isset($_POST['topic']) ? sanitize_title(wp_unslash($_POST['topic'])) : '';
+    if ($title === '') {
+        thanh_lan_desk_redirect(array('tab' => 'story', 'id' => $id, 'notice' => 'story-name'));
+    }
+    if (!isset(thanh_lan_desk_topics()[$topic])) {
+        thanh_lan_desk_redirect(array('tab' => 'story', 'id' => $id, 'notice' => 'topic'));
+    }
+    if ($id && !thanh_lan_desk_story_ok($id)) {
+        thanh_lan_desk_redirect(array('tab' => 'stories', 'notice' => 'missing'));
+    }
+    $status = isset($_POST['status']) ? sanitize_key(wp_unslash($_POST['status'])) : 'publish';
+    if (!in_array($status, array('publish', 'draft'), true)) {
+        $status = 'draft';
+    }
+    $data = array(
+        'post_type' => 'post',
+        'post_status' => $status,
+        'post_title' => $title,
+        'post_excerpt' => isset($_POST['excerpt']) ? sanitize_textarea_field(wp_unslash($_POST['excerpt'])) : '',
+        'post_content' => thanh_lan_desk_story_html(isset($_POST['content']) ? wp_unslash($_POST['content']) : ''),
+    );
+    if ($id) {
+        $data['ID'] = $id;
+    } else {
+        $data['post_author'] = get_current_user_id();
+    }
+    $saved = wp_insert_post($data, true);
+    if (is_wp_error($saved)) {
+        thanh_lan_desk_redirect(array('tab' => 'story', 'id' => $id, 'notice' => 'missing'));
+    }
+    $term = get_term_by('slug', $topic, 'category');
+    if ($term && !is_wp_error($term)) {
+        wp_set_object_terms((int) $saved, array((int) $term->term_id), 'category', false);
+    }
+    $image = thanh_lan_desk_take_image('image');
+    if (is_wp_error($image)) {
+        thanh_lan_desk_redirect(array('tab' => 'story', 'id' => (int) $saved, 'notice' => 'story-image'));
+    }
+    if ($image) {
+        set_post_thumbnail((int) $saved, $image);
+    }
+    thanh_lan_desk_redirect(array('tab' => 'story', 'id' => (int) $saved, 'notice' => $status === 'publish' ? 'story' : 'story-draft'));
+}
+
+function thanh_lan_desk_trash_story() {
+    $id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    if (!$id || !thanh_lan_desk_story_ok($id)) {
+        thanh_lan_desk_redirect(array('tab' => 'stories', 'notice' => 'missing'));
+    }
+    wp_trash_post($id);
+    thanh_lan_desk_redirect(array('tab' => 'stories', 'notice' => 'story-trash'));
+}
+
+function thanh_lan_desk_overview() {
+    $products = wp_count_posts('product');
+    $published = isset($products->publish) ? (int) $products->publish : 0;
+    $stories = new WP_Query(array(
+        'post_type' => 'post',
+        'post_status' => 'publish',
+        'posts_per_page' => 5,
+        'tax_query' => array(array(
+            'taxonomy' => 'category',
+            'field' => 'slug',
+            'terms' => array_keys(thanh_lan_desk_topics()),
+        )),
+    ));
+    $revenue = '0đ';
+    $orders = 0;
+    if (function_exists('wc_get_orders')) {
+        $found = wc_get_orders(array(
+            'limit' => 300,
+            'status' => array('processing', 'completed', 'on-hold'),
+            'date_created' => wp_date('Y-m-d', time() - (30 * DAY_IN_SECONDS)) . '...' . wp_date('Y-m-d'),
+            'return' => 'objects',
+        ));
+        $sum = 0;
+        foreach ($found as $order) {
+            $orders++;
+            $sum += (float) $order->get_total();
+        }
+        $revenue = thanh_lan_desk_money($sum);
+    }
+    echo '<section class="desk-card"><h1>Tổng quan</h1>';
+    echo '<div class="desk-stats">';
+    echo '<article><span>Doanh thu 30 ngày</span><strong>' . esc_html($revenue) . '</strong></article>';
+    echo '<article><span>Đơn 30 ngày</span><strong>' . esc_html((string) $orders) . '</strong></article>';
+    echo '<article><span>Sản phẩm đang hiện</span><strong>' . esc_html((string) $published) . '</strong></article>';
+    echo '</div>';
+    echo '<p class="desk-actions"><a class="primary" href="' . esc_url(thanh_lan_desk_url(array('tab' => 'story'))) . '">Đăng bài Kiến thức</a> ';
+    echo '<a class="primary" href="' . esc_url(thanh_lan_desk_url(array('tab' => 'product'))) . '">Thêm sản phẩm</a></p>';
+    echo '<h2>Bài Kiến thức mới</h2>';
+    if (!$stories->have_posts()) {
+        echo '<p>Chưa có bài trong bốn mục Kiến thức.</p></section>';
+        return;
+    }
+    echo '<ul class="desk-list">';
+    while ($stories->have_posts()) {
+        $stories->the_post();
+        echo '<li><a href="' . esc_url(thanh_lan_desk_url(array('tab' => 'story', 'id' => get_the_ID()))) . '">' . esc_html(get_the_title()) . '</a>';
+        echo ' <a href="' . esc_url(get_permalink()) . '" target="_blank" rel="noopener">Xem bài</a></li>';
+    }
+    echo '</ul></section>';
+    wp_reset_postdata();
+}
+
+function thanh_lan_desk_stories_view() {
+    $paged = isset($_GET['paged']) ? max(1, absint($_GET['paged'])) : 1;
+    $search = isset($_GET['s']) ? sanitize_text_field(wp_unslash($_GET['s'])) : '';
+    $query = new WP_Query(array(
+        'post_type' => 'post',
+        'post_status' => array('publish', 'draft'),
+        'posts_per_page' => 20,
+        'paged' => $paged,
+        's' => $search,
+        'tax_query' => array(array(
+            'taxonomy' => 'category',
+            'field' => 'slug',
+            'terms' => array_keys(thanh_lan_desk_topics()),
+        )),
+    ));
+    echo '<section class="desk-card"><div class="desk-row"><h1>Kiến thức</h1>';
+    echo '<a class="primary" href="' . esc_url(thanh_lan_desk_url(array('tab' => 'story'))) . '">Đăng bài mới</a></div>';
+    echo '<form class="desk-search" method="get" action="' . esc_url(thanh_lan_desk_url()) . '">';
+    echo '<input type="hidden" name="tab" value="stories" /><input name="s" value="' . esc_attr($search) . '" placeholder="Tìm tiêu đề bài" />';
+    echo '<button type="submit">Tìm</button></form>';
+    if (!$query->have_posts()) {
+        echo '<p>Chưa có bài khớp.</p></section>';
+        return;
+    }
+    echo '<div class="desk-table"><table><thead><tr><th>Tiêu đề</th><th>Mục</th><th>Trạng thái</th><th></th></tr></thead><tbody>';
+    while ($query->have_posts()) {
+        $query->the_post();
+        $terms = get_the_terms(get_the_ID(), 'category');
+        $topic = ($terms && !is_wp_error($terms)) ? $terms[0]->name : '';
+        echo '<tr><td><a href="' . esc_url(thanh_lan_desk_url(array('tab' => 'story', 'id' => get_the_ID()))) . '">' . esc_html(get_the_title()) . '</a></td>';
+        echo '<td>' . esc_html($topic) . '</td><td>' . esc_html(get_post_status() === 'publish' ? 'Đang hiện' : 'Bản nháp') . '</td>';
+        echo '<td><a href="' . esc_url(get_permalink()) . '" target="_blank" rel="noopener">Xem</a></td></tr>';
+    }
+    echo '</tbody></table></div></section>';
+    wp_reset_postdata();
+}
+
+function thanh_lan_desk_story_view() {
+    $id = isset($_GET['id']) ? absint($_GET['id']) : 0;
+    $post = $id ? get_post($id) : null;
+    if ($id && (!$post || !thanh_lan_desk_story_ok($id))) {
+        echo '<p class="desk-note bad">Không thấy bài trong mục Kiến thức.</p>';
+        return;
+    }
+    $current = '';
+    if ($post) {
+        $terms = get_the_terms($post->ID, 'category');
+        if ($terms && !is_wp_error($terms)) {
+            $current = $terms[0]->slug;
+        }
+    }
+    echo '<section class="desk-card"><h1>' . esc_html($id ? 'Sửa bài Kiến thức' : 'Đăng bài Kiến thức') . '</h1>';
+    echo '<form method="post" enctype="multipart/form-data" action="' . esc_url(thanh_lan_desk_url()) . '">';
+    wp_nonce_field('thanh_lan_desk', 'thanh_lan_desk_nonce');
+    echo '<input type="hidden" name="desk_action" value="save_story" /><input type="hidden" name="story_id" value="' . esc_attr((string) $id) . '" />';
+    echo '<div class="desk-form">';
+    echo '<label class="wide">Tiêu đề<input name="story_title" required value="' . esc_attr($post ? $post->post_title : '') . '" /></label>';
+    echo '<label>Mục<select name="topic" required><option value="">Chọn mục</option>';
+    foreach (thanh_lan_desk_topics() as $slug => $label) {
+        echo '<option value="' . esc_attr($slug) . '"' . selected($current === $slug, true, false) . '>' . esc_html($label) . '</option>';
+    }
+    echo '</select></label>';
+    echo '<label>Trạng thái<select name="status"><option value="publish"' . selected(!$post || $post->post_status === 'publish', true, false) . '>Đăng lên web</option><option value="draft"' . selected($post && $post->post_status === 'draft', true, false) . '>Bản nháp</option></select></label>';
+    echo '<label class="wide">Mô tả ngắn<textarea name="excerpt" rows="2">' . esc_textarea($post ? $post->post_excerpt : '') . '</textarea></label>';
+    echo '<label class="wide">Nội dung bài<textarea name="content" rows="12" required>' . esc_textarea($post ? thanh_lan_desk_story_plain($post->post_content) : '') . '</textarea></label>';
+    echo '<p class="desk-hint wide">Viết từng đoạn và cách một dòng trống. Ảnh đại diện hiện trên thẻ bài và cạnh bài.</p>';
+    echo '<label>Ảnh đại diện<input type="file" name="image" accept="image/jpeg,image/png,image/webp" /></label>';
+    if ($post && has_post_thumbnail($post)) {
+        echo '<div class="desk-photo">' . get_the_post_thumbnail($post, 'medium') . '</div>';
+    }
+    echo '</div><p class="desk-actions"><button class="primary" type="submit">Lưu bài</button></p></form>';
+    if ($id) {
+        echo '<p><a href="' . esc_url(get_permalink($post)) . '" target="_blank" rel="noopener">Xem bài trên web</a></p>';
+        echo '<form class="desk-trash" method="post" action="' . esc_url(thanh_lan_desk_url()) . '" onsubmit="return confirm(\'Đưa bài này vào thùng rác?\');">';
+        wp_nonce_field('thanh_lan_desk', 'thanh_lan_desk_nonce');
+        echo '<input type="hidden" name="desk_action" value="trash_story" /><input type="hidden" name="story_id" value="' . esc_attr((string) $id) . '" />';
+        echo '<button type="submit">Đưa vào thùng rác</button></form>';
     }
     echo '</section>';
 }
