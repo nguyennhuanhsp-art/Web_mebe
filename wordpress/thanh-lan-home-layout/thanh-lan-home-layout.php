@@ -244,7 +244,7 @@ function thanh_lan_home_layout_run() {
             . '<div class="wrap" style="margin-top:28px"><h2>Bảng giá</h2><p class="price">800.000đ / buổi</p><ul class="clean"><li>Kiểm tra ngực</li><li>Vệ sinh bầu ngực</li><li>Vệ sinh đầu ti bằng khăn ấm</li><li>Làm ấm bầu ngực bằng máy trị liệu sóng ánh sáng Terahertz</li><li>Massage bầu ngực, tìm điểm tắc, dây tan điểm tắc</li><li>Kết hợp máy hút sữa nếu có</li></ul></div></section>',
         'giam-eo' => '<section class="page-hero"><div class="wrap split"><div><p class="crumbs"><a href="' . $home . '">Trang chủ</a> / <a href="' . $u('dich-vu/') . '">Dịch Vụ</a> / Giảm eo sau sinh</p>'
             . '<p class="kicker">Dịch vụ cho mẹ</p><h1>Giảm eo sau sinh</h1><p class="lead">Liệu trình giảm eo 10, 20 hoặc 30 ngày.</p>'
-            . '<p>Mẹ bắt đầu khi vết mổ đã liền và đi lại thoải mái. Bụng mổ chưa được đè.</p></div>'
+            . '<p>Mẹ bắt đầu khi vết mổ đã liền và đi lại thoải mái. Sinh mổ chưa được dùng ngay, cần có sự theo dõi và tư vấn của kỹ thuật viên.</p></div>'
             . '<figure class="panel">' . tl_img('cham-me-tai-nha-3.jpg', 'Phục hồi sau sinh tại nhà', 'cover') . '</figure></div>'
             . '<div class="wrap" style="margin-top:28px"><h2>Bảng giá</h2><div class="grid three"><article class="panel"><h3>10 ngày</h3><p class="price">4.500.000đ</p></article><article class="panel"><h3>20 ngày</h3><p class="price"><span class="price-old">9.500.000đ</span>8.500.000đ</p></article><article class="panel"><h3>30 ngày</h3><p class="price"><span class="price-old">13.500.000đ</span>9.500.000đ</p></article></div></div></section>',
     );

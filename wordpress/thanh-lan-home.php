@@ -185,7 +185,7 @@ $pages = array(
         . '<div class="wrap" style="margin-top:28px"><h2>Bảng giá</h2><p>Không tách giá từng buổi. Việc này nằm trong liệu trình mẹ 10, 20 và 30 ngày.</p><p><a class="btn" href="' . $u('cham-soc-me-be/') . '">Xem bảng giá liệu trình mẹ</a></p></div></section>',
     'giam-eo' => '<section class="page-hero"><div class="wrap split"><div><p class="crumbs"><a href="' . $home . '">Trang chủ</a> / <a href="' . $u('dich-vu/') . '">Dịch Vụ</a> / Giảm eo sau sinh</p>'
         . '<p class="kicker">Dịch vụ cho mẹ</p><h1>Giảm eo sau sinh</h1><p class="lead">Định hình eo làm trong liệu trình mẹ, bằng máy EMS và nằm máy rung. Không bán lẻ một buổi.</p>'
-        . '<p>Mẹ bắt đầu khi vết mổ đã liền và đi lại thoải mái. Bụng mổ chưa được đè.</p></div>'
+        . '<p>Mẹ bắt đầu khi vết mổ đã liền và đi lại thoải mái. Sinh mổ chưa được dùng ngay, cần có sự theo dõi và tư vấn của kỹ thuật viên.</p></div>'
         . '<figure class="panel">' . tl_img('cham-me-tai-nha-3.jpg', 'Phục hồi sau sinh tại nhà', 'cover') . '</figure></div>'
         . '<div class="wrap" style="margin-top:28px"><h2>Bảng giá</h2><div class="grid three"><article class="panel"><h3>20 ngày</h3><p class="price">8.700.000đ</p><p>10 lần máy EMS, kèm nằm máy rung giảm eo.</p></article><article class="panel"><h3>30 ngày</h3><p class="price">11.250.000đ</p><p>15 lần máy EMS, kèm nằm máy rung giảm eo.</p></article></div><p style="margin-top:16px"><a class="btn" href="' . $u('cham-soc-me-be/') . '">Xem đủ liệu trình mẹ</a></p></div></section>',
 );
