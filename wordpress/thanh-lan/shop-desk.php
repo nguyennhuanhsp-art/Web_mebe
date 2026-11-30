@@ -103,6 +103,9 @@ function thanh_lan_desk_handle() {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         return;
     }
+    if (empty($_POST) && empty($_FILES) && !empty($_SERVER['CONTENT_LENGTH'])) {
+        thanh_lan_desk_redirect(array('tab' => 'story', 'notice' => 'story-too-big'));
+    }
     $action = isset($_POST['desk_action']) ? sanitize_key(wp_unslash($_POST['desk_action'])) : '';
     if ($action === 'login') {
         thanh_lan_desk_login();
@@ -285,7 +288,12 @@ function thanh_lan_desk_notice() {
         'order' => 'Đã cập nhật trạng thái đơn.',
         'story' => 'Đã lưu bài viết. Bài đang hiện trong mục Kiến thức.',
         'story-draft' => 'Đã lưu bản nháp. Bài chưa hiện trên web.',
-        'story-image' => 'Bài đã lưu, nhưng ảnh không hợp lệ hoặc nặng hơn 8MB.',
+        'story-image' => 'Bài đã lưu. Một file không phải ảnh nên được bỏ qua. Ảnh đã có vẫn giữ.',
+        'story-video-size' => 'Video nặng hơn 1GB nên chưa được gắn. Chữ và ảnh đã lưu vẫn giữ.',
+        'story-video-type' => 'Video cần là MP4, WebM hoặc MOV. Chữ và ảnh đã lưu vẫn giữ.',
+        'story-max' => 'Mỗi bài tối đa 5 ảnh. Ảnh thêm sau đó chưa được gắn. Ảnh đã có vẫn giữ.',
+        'story-video-max' => 'Mỗi bài một video. Video thêm sau đó chưa được gắn.',
+        'story-too-big' => 'Máy chủ từ chối tệp vì quá nặng. Video cần dưới 1GB.',
         'story-trash' => 'Đã đưa bài vào thùng rác.',
         'story-name' => 'Cần nhập tiêu đề bài.',
         'topic' => 'Chọn một mục trong Kiến thức.',
@@ -293,7 +301,7 @@ function thanh_lan_desk_notice() {
     if (!isset($map[$code])) {
         return;
     }
-    $ok = in_array($code, array('saved', 'trashed', 'order', 'story', 'story-draft', 'story-trash', 'story-image'), true);
+    $ok = in_array($code, array('saved', 'trashed', 'order', 'story', 'story-draft', 'story-trash'), true);
     echo '<p class="desk-note ' . ($ok ? 'ok' : 'bad') . '">' . esc_html($map[$code]) . '</p>';
 }
 
@@ -309,7 +317,7 @@ function thanh_lan_desk_screen() {
     nocache_headers();
     header('X-Robots-Tag: noindex, nofollow', true);
     header('Content-Type: text/html; charset=' . get_bloginfo('charset'));
-    $css = get_template_directory_uri() . '/assets/desk.css?v=2';
+    $css = get_template_directory_uri() . '/assets/desk.css?v=5';
     $titles = array(
         'login' => 'Đăng nhập quản lý',
         'overview' => 'Tổng quan',
@@ -336,7 +344,7 @@ function thanh_lan_desk_screen() {
         wp_nonce_field('thanh_lan_desk', 'thanh_lan_desk_nonce');
         echo '<input type="hidden" name="desk_action" value="logout" /><button type="submit">Thoát</button></form>';
     }
-    echo '</header><main class="desk-main">';
+    echo '</header><main class="desk-main' . ($tab === 'story' ? ' desk-wide' : '') . '">';
     if ($tab === 'login') {
         thanh_lan_desk_login_view();
     } else {
@@ -654,31 +662,271 @@ function thanh_lan_desk_story_ok($post_id) {
     return (bool) array_intersect(array_keys(thanh_lan_desk_topics()), $terms);
 }
 
-function thanh_lan_desk_take_image($field) {
-    if (empty($_FILES[$field]['name'])) {
+function thanh_lan_desk_media_block($node, $kind) {
+    $src = '';
+    $tag = $kind === 'video' ? 'video' : 'img';
+    $list = strtolower($node->nodeName) === $tag ? array($node) : array();
+    if (!$list && $node->getElementsByTagName($tag)->length) {
+        $list[] = $node->getElementsByTagName($tag)->item(0);
+    }
+    if ($list) {
+        $src = $list[0]->getAttribute('src');
+        if ($src === '' && $kind === 'video') {
+            $sources = $list[0]->getElementsByTagName('source');
+            if ($sources->length) {
+                $src = $sources->item(0)->getAttribute('src');
+            }
+        }
+    }
+    $caption = '';
+    if (strtolower($node->nodeName) !== 'figcaption') {
+        $caps = $node->getElementsByTagName('figcaption');
+        if ($caps->length) {
+            $caption = trim($caps->item(0)->textContent);
+        }
+    }
+    $id = 0;
+    if ($src !== '') {
+        $id = (int) attachment_url_to_postid($src);
+        if (!$id) {
+            $bare = preg_replace('/-\d+x\d+(?=\.[a-z0-9]+$)/i', '', $src);
+            if ($bare !== $src) {
+                $id = (int) attachment_url_to_postid($bare);
+            }
+        }
+    }
+    return array('type' => $kind, 'text' => '', 'id' => $id, 'src' => $src, 'caption' => $caption);
+}
+
+function thanh_lan_desk_parse_blocks($html) {
+    $html = preg_replace('/<!--.*?-->/s', '', (string) $html);
+    $doc = new DOMDocument();
+    $prev = libxml_use_internal_errors(true);
+    $doc->loadHTML('<?xml encoding="utf-8"><div id="tl-story-root">' . $html . '</div>');
+    libxml_clear_errors();
+    libxml_use_internal_errors($prev);
+    $root = null;
+    foreach ($doc->getElementsByTagName('div') as $div) {
+        if ($div->getAttribute('id') === 'tl-story-root') {
+            $root = $div;
+            break;
+        }
+    }
+    if (!$root) {
+        return array(array('type' => 'text', 'text' => $html, 'id' => 0, 'src' => '', 'caption' => ''));
+    }
+    $blocks = array();
+    $text = '';
+    $flush = function () use (&$text, &$blocks) {
+        $plain = thanh_lan_desk_story_plain($text);
+        if ($plain !== '') {
+            $blocks[] = array('type' => 'text', 'text' => $plain, 'id' => 0, 'src' => '', 'caption' => '');
+        }
+        $text = '';
+    };
+    foreach ($root->childNodes as $node) {
+        if ($node->nodeType === XML_TEXT_NODE) {
+            $text .= $node->textContent;
+            continue;
+        }
+        if ($node->nodeType !== XML_ELEMENT_NODE) {
+            continue;
+        }
+        $video = $node->getElementsByTagName('video')->length || strtolower($node->nodeName) === 'video';
+        $image = $node->getElementsByTagName('img')->length || strtolower($node->nodeName) === 'img';
+        if ($video || $image) {
+            $flush();
+            $blocks[] = thanh_lan_desk_media_block($node, $video ? 'video' : 'image');
+            continue;
+        }
+        $text .= $doc->saveHTML($node);
+    }
+    $flush();
+    return $blocks;
+}
+
+function thanh_lan_desk_story_blocks($post) {
+    $blocks = array();
+    $html = $post ? (string) $post->post_content : '';
+    if ($html !== '' && (stripos($html, '<img') !== false || stripos($html, '<video') !== false || stripos($html, '<figure') !== false)) {
+        $blocks = thanh_lan_desk_parse_blocks($html);
+        if (!$blocks) {
+            $blocks[] = array('type' => 'text', 'text' => $html, 'id' => 0, 'src' => '', 'caption' => '');
+        }
+    } elseif (trim($html) !== '') {
+        $blocks[] = array('type' => 'text', 'text' => thanh_lan_desk_story_plain($html), 'id' => 0, 'src' => '', 'caption' => '');
+    }
+    if ($post) {
+        $thumb = (int) get_post_thumbnail_id($post);
+        $thumb_url = $thumb ? (string) wp_get_attachment_url($thumb) : '';
+        $seen = false;
+        foreach ($blocks as $block) {
+            if ($thumb && (int) $block['id'] === $thumb) {
+                $seen = true;
+            }
+            if ($thumb_url !== '' && $block['src'] === $thumb_url) {
+                $seen = true;
+            }
+        }
+        if ($thumb && !$seen) {
+            array_unshift($blocks, array(
+                'type' => 'image',
+                'text' => '',
+                'id' => $thumb,
+                'src' => (string) wp_get_attachment_url($thumb),
+                'caption' => (string) wp_get_attachment_caption($thumb),
+            ));
+        }
+    }
+    if (!$blocks) {
+        $blocks[] = array('type' => 'text', 'text' => '', 'id' => 0, 'src' => '', 'caption' => '');
+    }
+    return $blocks;
+}
+
+function thanh_lan_desk_take_media($field, $kind) {
+    if ($field === '' || empty($_FILES[$field]['name'])) {
         return 0;
     }
     $size = isset($_FILES[$field]['size']) ? (int) $_FILES[$field]['size'] : 0;
-    if ($size > 8 * MB_IN_BYTES) {
-        return new WP_Error('image', 'large');
+    if ($kind === 'video' && $size > 1024 * MB_IN_BYTES) {
+        return new WP_Error('story-video-size');
     }
     require_once ABSPATH . 'wp-admin/includes/file.php';
     require_once ABSPATH . 'wp-admin/includes/media.php';
     require_once ABSPATH . 'wp-admin/includes/image.php';
+    $allow = function ($mimes) {
+        $mimes['mp4'] = 'video/mp4';
+        $mimes['webm'] = 'video/webm';
+        $mimes['mov'] = 'video/quicktime';
+        $mimes['ogv'] = 'video/ogg';
+        return $mimes;
+    };
+    add_filter('upload_mimes', $allow);
     $check = wp_check_filetype_and_ext($_FILES[$field]['tmp_name'], $_FILES[$field]['name']);
-    if (empty($check['type']) || strpos($check['type'], 'image/') !== 0) {
-        return new WP_Error('image', 'type');
+    $type = isset($check['type']) ? $check['type'] : '';
+    if ($kind === 'image') {
+        if ($type === '' || strpos($type, 'image/') !== 0) {
+            remove_filter('upload_mimes', $allow);
+            return new WP_Error('story-image');
+        }
+    } else {
+        $video_ok = array('video/mp4', 'video/webm', 'video/quicktime', 'video/ogg');
+        if (!in_array($type, $video_ok, true)) {
+            remove_filter('upload_mimes', $allow);
+            return new WP_Error('story-video-type');
+        }
     }
+    add_filter('big_image_size_threshold', '__return_false');
     $attach = media_handle_upload($field, 0);
+    remove_filter('upload_mimes', $allow);
+    remove_filter('big_image_size_threshold', '__return_false');
     if (is_wp_error($attach)) {
-        return $attach;
+        return new WP_Error($kind === 'video' ? 'story-video-type' : 'story-image');
     }
     return (int) $attach;
+}
+
+function thanh_lan_desk_collect_story($post_id) {
+    $types = isset($_POST['block_type']) ? (array) wp_unslash($_POST['block_type']) : array();
+    $ids = isset($_POST['block_id']) ? (array) wp_unslash($_POST['block_id']) : array();
+    $srcs = isset($_POST['block_src']) ? (array) wp_unslash($_POST['block_src']) : array();
+    $texts = isset($_POST['block_text']) ? (array) wp_unslash($_POST['block_text']) : array();
+    $caps = isset($_POST['block_caption']) ? (array) wp_unslash($_POST['block_caption']) : array();
+    $keys = isset($_POST['block_file_key']) ? (array) wp_unslash($_POST['block_file_key']) : array();
+    $html = '';
+    $kept = array();
+    $images = 0;
+    $videos = 0;
+    $thumb = 0;
+    $notice = '';
+    foreach ($types as $i => $type) {
+        $type = sanitize_key($type);
+        $old = isset($ids[$i]) ? absint($ids[$i]) : 0;
+        $caption = isset($caps[$i]) ? sanitize_text_field($caps[$i]) : '';
+        $key = isset($keys[$i]) ? preg_replace('/[^a-z0-9_-]/i', '', (string) $keys[$i]) : '';
+        $field = $key !== '' ? 'block_file_' . $key : '';
+        if ($type === 'text') {
+            $html .= thanh_lan_desk_story_html(isset($texts[$i]) ? (string) $texts[$i] : '');
+            continue;
+        }
+        if ($type !== 'image' && $type !== 'video') {
+            continue;
+        }
+        if ($type === 'image' && $images >= 5) {
+            $notice = $notice === '' ? 'story-max' : $notice;
+            continue;
+        }
+        if ($type === 'video' && $videos >= 1) {
+            $notice = $notice === '' ? 'story-video-max' : $notice;
+            continue;
+        }
+        $id = $old;
+        $src = isset($srcs[$i]) ? esc_url_raw($srcs[$i]) : '';
+        if ($field !== '' && !empty($_FILES[$field]['name'])) {
+            $up = thanh_lan_desk_take_media($field, $type);
+            if (is_wp_error($up)) {
+                $notice = $notice === '' ? $up->get_error_code() : $notice;
+            } else {
+                $id = (int) $up;
+                $src = (string) wp_get_attachment_url($id);
+            }
+        }
+        if ($id) {
+            $src = (string) wp_get_attachment_url($id);
+            if ($caption !== '') {
+                wp_update_post(array('ID' => $id, 'post_excerpt' => $caption));
+            }
+            $kept[] = $id;
+            if ($type === 'image' && !$thumb) {
+                $thumb = $id;
+            }
+        }
+        if ($src === '') {
+            continue;
+        }
+        if ($type === 'image') {
+            $images++;
+        } else {
+            $videos++;
+        }
+        $piece = $type === 'video'
+            ? '<figure class="wp-block-video"><video controls src="' . esc_url($src) . '"></video>'
+            : '<figure class="wp-block-image"><img src="' . esc_url($src) . '" alt="' . esc_attr($caption) . '" />';
+        if ($caption !== '') {
+            $piece .= '<figcaption class="wp-element-caption">' . esc_html($caption) . '</figcaption>';
+        }
+        $html .= $piece . '</figure>';
+    }
+    $previous = array();
+    if ($post_id) {
+        $previous = get_posts(array(
+            'post_type' => 'attachment',
+            'post_status' => 'inherit',
+            'post_parent' => $post_id,
+            'posts_per_page' => 20,
+            'fields' => 'ids',
+        ));
+        $featured = (int) get_post_thumbnail_id($post_id);
+        if ($featured) {
+            $previous[] = $featured;
+        }
+    }
+    return array(
+        'html' => $html,
+        'thumb' => $thumb,
+        'kept' => $kept,
+        'previous' => array_map('intval', $previous),
+        'notice' => $notice,
+    );
 }
 
 function thanh_lan_desk_save_story() {
     if (!current_user_can('edit_posts') && !current_user_can('manage_woocommerce')) {
         thanh_lan_desk_redirect(array('tab' => 'stories', 'notice' => 'forbidden'));
+    }
+    if (function_exists('set_time_limit')) {
+        set_time_limit(600);
     }
     $id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
     $title = isset($_POST['story_title']) ? sanitize_text_field(wp_unslash($_POST['story_title'])) : '';
@@ -696,34 +944,45 @@ function thanh_lan_desk_save_story() {
     if (!in_array($status, array('publish', 'draft'), true)) {
         $status = 'draft';
     }
+    $built = thanh_lan_desk_collect_story($id);
     $data = array(
         'post_type' => 'post',
         'post_status' => $status,
         'post_title' => $title,
         'post_excerpt' => isset($_POST['excerpt']) ? sanitize_textarea_field(wp_unslash($_POST['excerpt'])) : '',
-        'post_content' => thanh_lan_desk_story_html(isset($_POST['content']) ? wp_unslash($_POST['content']) : ''),
+        'post_content' => $built['html'],
     );
     if ($id) {
         $data['ID'] = $id;
     } else {
         $data['post_author'] = get_current_user_id();
     }
+    kses_remove_filters();
     $saved = wp_insert_post($data, true);
+    kses_init_filters();
     if (is_wp_error($saved)) {
         thanh_lan_desk_redirect(array('tab' => 'story', 'id' => $id, 'notice' => 'missing'));
     }
+    $saved = (int) $saved;
     $term = get_term_by('slug', $topic, 'category');
     if ($term && !is_wp_error($term)) {
-        wp_set_object_terms((int) $saved, array((int) $term->term_id), 'category', false);
+        wp_set_object_terms($saved, array((int) $term->term_id), 'category', false);
     }
-    $image = thanh_lan_desk_take_image('image');
-    if (is_wp_error($image)) {
-        thanh_lan_desk_redirect(array('tab' => 'story', 'id' => (int) $saved, 'notice' => 'story-image'));
+    foreach ($built['kept'] as $aid) {
+        wp_update_post(array('ID' => $aid, 'post_parent' => $saved));
     }
-    if ($image) {
-        set_post_thumbnail((int) $saved, $image);
+    foreach ($built['previous'] as $aid) {
+        if (!in_array($aid, $built['kept'], true) && (int) wp_get_post_parent_id($aid) === $saved) {
+            wp_delete_attachment($aid, true);
+        }
     }
-    thanh_lan_desk_redirect(array('tab' => 'story', 'id' => (int) $saved, 'notice' => $status === 'publish' ? 'story' : 'story-draft'));
+    if ($built['thumb']) {
+        set_post_thumbnail($saved, $built['thumb']);
+    } else {
+        delete_post_thumbnail($saved);
+    }
+    $notice = $built['notice'] !== '' ? $built['notice'] : ($status === 'publish' ? 'story' : 'story-draft');
+    thanh_lan_desk_redirect(array('tab' => 'story', 'id' => $saved, 'notice' => $notice));
 }
 
 function thanh_lan_desk_trash_story() {
@@ -824,6 +1083,39 @@ function thanh_lan_desk_stories_view() {
     wp_reset_postdata();
 }
 
+function thanh_lan_desk_block_row($block, $key) {
+    $type = $block['type'];
+    $label = $type === 'video' ? 'Video' : ($type === 'image' ? 'Ảnh' : 'Đoạn văn');
+    echo '<div class="desk-block" data-type="' . esc_attr($type) . '">';
+    echo '<div class="desk-block-bar"><strong>' . esc_html($label) . '</strong><span class="desk-block-tools">';
+    echo '<button type="button" class="up">Lên</button><button type="button" class="down">Xuống</button>';
+    if ($type !== 'text') {
+        echo '<button type="button" class="swap">' . esc_html($type === 'video' ? 'Đổi video' : 'Sửa ảnh') . '</button>';
+    }
+    echo '<button type="button" class="drop">Xóa</button></span></div>';
+    echo '<input type="hidden" name="block_type[]" value="' . esc_attr($type) . '" />';
+    echo '<input type="hidden" name="block_id[]" value="' . esc_attr((string) (int) $block['id']) . '" />';
+    echo '<input type="hidden" name="block_src[]" value="' . esc_attr($block['src']) . '" />';
+    echo '<input type="hidden" name="block_file_key[]" value="' . esc_attr((string) $key) . '" />';
+    if ($type === 'text') {
+        echo '<textarea name="block_text[]" rows="5">' . esc_textarea($block['text']) . '</textarea>';
+        echo '<input type="hidden" name="block_caption[]" value="" />';
+    } else {
+        echo '<textarea name="block_text[]" hidden></textarea>';
+        echo '<div class="desk-block-preview">';
+        if ($block['src'] !== '' && $type === 'image') {
+            echo '<img src="' . esc_url($block['src']) . '" alt="" />';
+        } elseif ($block['src'] !== '' && $type === 'video') {
+            echo '<video src="' . esc_url($block['src']) . '" controls></video>';
+        }
+        echo '</div>';
+        echo '<label>Chú thích<input name="block_caption[]" value="' . esc_attr($block['caption']) . '" /></label>';
+        $accept = $type === 'video' ? 'video/mp4,video/webm,video/quicktime,video/ogg' : 'image/*';
+        echo '<input class="desk-file" type="file" name="block_file_' . esc_attr((string) $key) . '" accept="' . esc_attr($accept) . '" hidden />';
+    }
+    echo '</div>';
+}
+
 function thanh_lan_desk_story_view() {
     $id = isset($_GET['id']) ? absint($_GET['id']) : 0;
     $post = $id ? get_post($id) : null;
@@ -838,12 +1130,14 @@ function thanh_lan_desk_story_view() {
             $current = $terms[0]->slug;
         }
     }
+    $blocks = thanh_lan_desk_story_blocks($post);
     echo '<section class="desk-card"><h1>' . esc_html($id ? 'Sửa bài Kiến thức' : 'Đăng bài Kiến thức') . '</h1>';
-    echo '<form method="post" enctype="multipart/form-data" action="' . esc_url(thanh_lan_desk_url()) . '">';
+    echo '<form id="desk-story" method="post" enctype="multipart/form-data" action="' . esc_url(thanh_lan_desk_url()) . '">';
     wp_nonce_field('thanh_lan_desk', 'thanh_lan_desk_nonce');
     echo '<input type="hidden" name="desk_action" value="save_story" /><input type="hidden" name="story_id" value="' . esc_attr((string) $id) . '" />';
+    echo '<div class="desk-write"><div>';
     echo '<div class="desk-form">';
-    echo '<label class="wide">Tiêu đề<input name="story_title" required value="' . esc_attr($post ? $post->post_title : '') . '" /></label>';
+    echo '<label class="wide">Tiêu đề<input id="desk-title" name="story_title" required value="' . esc_attr($post ? $post->post_title : '') . '" /></label>';
     echo '<label>Mục<select name="topic" required><option value="">Chọn mục</option>';
     foreach (thanh_lan_desk_topics() as $slug => $label) {
         echo '<option value="' . esc_attr($slug) . '"' . selected($current === $slug, true, false) . '>' . esc_html($label) . '</option>';
@@ -851,13 +1145,20 @@ function thanh_lan_desk_story_view() {
     echo '</select></label>';
     echo '<label>Trạng thái<select name="status"><option value="publish"' . selected(!$post || $post->post_status === 'publish', true, false) . '>Đăng lên web</option><option value="draft"' . selected($post && $post->post_status === 'draft', true, false) . '>Bản nháp</option></select></label>';
     echo '<label class="wide">Mô tả ngắn<textarea name="excerpt" rows="2">' . esc_textarea($post ? $post->post_excerpt : '') . '</textarea></label>';
-    echo '<label class="wide">Nội dung bài<textarea name="content" rows="12" required>' . esc_textarea($post ? thanh_lan_desk_story_plain($post->post_content) : '') . '</textarea></label>';
-    echo '<p class="desk-hint wide">Viết từng đoạn và cách một dòng trống. Ảnh đại diện hiện trên thẻ bài và cạnh bài.</p>';
-    echo '<label>Ảnh đại diện<input type="file" name="image" accept="image/jpeg,image/png,image/webp" /></label>';
-    if ($post && has_post_thumbnail($post)) {
-        echo '<div class="desk-photo">' . get_the_post_thumbnail($post, 'medium') . '</div>';
+    echo '</div>';
+    echo '<div class="desk-media-bar">';
+    echo '<button type="button" id="desk-add-text">Thêm đoạn</button>';
+    echo '<button type="button" id="desk-add-image">Thêm ảnh</button>';
+    echo '<button type="button" id="desk-add-video">Thêm video</button>';
+    echo '</div>';
+    echo '<p class="desk-hint">Tối đa 5 ảnh, không giới hạn dung lượng. Ảnh đã tải vẫn nằm trong bài khi thêm ảnh mới. Một video, dưới 1GB. Sửa ảnh để đổi hình hoặc chú thích. Nút Lên / Xuống để đặt ảnh giữa các đoạn, giống bài trên web.</p>';
+    echo '<div class="desk-blocks" id="desk-blocks">';
+    foreach ($blocks as $index => $block) {
+        thanh_lan_desk_block_row($block, 'e' . $index);
     }
-    echo '</div><p class="desk-actions"><button class="primary" type="submit">Lưu bài</button></p></form>';
+    echo '</div>';
+    echo '<p class="desk-actions"><button class="primary" type="submit">Lưu bài</button></p>';
+    echo '</div><aside class="desk-preview"><h2>Xem trước</h2><div id="desk-preview"></div></aside></div></form>';
     if ($id) {
         echo '<p><a href="' . esc_url(get_permalink($post)) . '" target="_blank" rel="noopener">Xem bài trên web</a></p>';
         echo '<form class="desk-trash" method="post" action="' . esc_url(thanh_lan_desk_url()) . '" onsubmit="return confirm(\'Đưa bài này vào thùng rác?\');">';
@@ -866,4 +1167,230 @@ function thanh_lan_desk_story_view() {
         echo '<button type="submit">Đưa vào thùng rác</button></form>';
     }
     echo '</section>';
+    echo '<script>';
+    echo <<<'JS'
+(function () {
+  var blocks = document.getElementById("desk-blocks");
+  var preview = document.getElementById("desk-preview");
+  var title = document.getElementById("desk-title");
+  var form = document.getElementById("desk-story");
+  var seq = 1;
+  var maxImage = 5;
+  var maxVideo = 1024 * 1024 * 1024;
+  function count(type) {
+    return blocks.querySelectorAll('.desk-block[data-type="' + type + '"]').length;
+  }
+  function revoke(node) {
+    var media = node.querySelector("img, video");
+    if (media && media.dataset.blob) URL.revokeObjectURL(media.dataset.blob);
+  }
+  function row(type, file) {
+    var key = "n" + (seq++);
+    var box = document.createElement("div");
+    box.className = "desk-block";
+    box.dataset.type = type;
+    var bar = document.createElement("div");
+    bar.className = "desk-block-bar";
+    var name = document.createElement("strong");
+    name.textContent = type === "video" ? "Video" : (type === "image" ? "Ảnh" : "Đoạn văn");
+    var tools = document.createElement("span");
+    tools.className = "desk-block-tools";
+    tools.innerHTML = '<button type="button" class="up">Lên</button><button type="button" class="down">Xuống</button>';
+    if (type !== "text") tools.innerHTML += '<button type="button" class="swap">' + (type === "video" ? "Đổi video" : "Sửa ảnh") + "</button>";
+    tools.innerHTML += '<button type="button" class="drop">Xóa</button>';
+    bar.appendChild(name);
+    bar.appendChild(tools);
+    box.appendChild(bar);
+    ["block_type", "block_id", "block_src", "block_file_key"].forEach(function (field, index) {
+      var input = document.createElement("input");
+      input.type = "hidden";
+      input.name = field + "[]";
+      input.value = ["", "0", "", key][index];
+      if (field === "block_type") input.value = type;
+      box.appendChild(input);
+    });
+    var text = document.createElement("textarea");
+    text.name = "block_text[]";
+    text.rows = 5;
+    if (type !== "text") text.hidden = true;
+    box.appendChild(text);
+    if (type === "text") {
+      var capHidden = document.createElement("input");
+      capHidden.type = "hidden";
+      capHidden.name = "block_caption[]";
+      box.appendChild(capHidden);
+    } else {
+      var view = document.createElement("div");
+      view.className = "desk-block-preview";
+      var media = document.createElement(type === "video" ? "video" : "img");
+      if (type === "video") media.controls = true;
+      var url = URL.createObjectURL(file);
+      media.src = url;
+      media.dataset.blob = url;
+      view.appendChild(media);
+      box.appendChild(view);
+      var label = document.createElement("label");
+      label.appendChild(document.createTextNode("Chú thích"));
+      var cap = document.createElement("input");
+      cap.name = "block_caption[]";
+      label.appendChild(cap);
+      box.appendChild(label);
+      var picker = document.createElement("input");
+      picker.type = "file";
+      picker.className = "desk-file";
+      picker.name = "block_file_" + key;
+      picker.accept = type === "video" ? "video/mp4,video/webm,video/quicktime,video/ogg" : "image/*";
+      picker.hidden = true;
+      var bag = new DataTransfer();
+      bag.items.add(file);
+      picker.files = bag.files;
+      box.appendChild(picker);
+    }
+    return box;
+  }
+  function pick(type) {
+    if (type === "image" && count("image") >= maxImage) {
+      window.alert("Mỗi bài tối đa 5 ảnh. Ảnh đang có vẫn giữ nguyên.");
+      return;
+    }
+    if (type === "video" && count("video") >= 1) {
+      window.alert("Mỗi bài một video, dưới 1GB.");
+      return;
+    }
+    var picker = document.createElement("input");
+    picker.type = "file";
+    picker.accept = type === "video" ? "video/mp4,video/webm,video/quicktime,video/ogg" : "image/*";
+    picker.addEventListener("change", function () {
+      var file = picker.files && picker.files[0];
+      if (!file) return;
+      if (type === "video" && file.size > maxVideo) {
+        window.alert("Video cần nhẹ hơn 1GB.");
+        return;
+      }
+      if (type === "image" && file.type && file.type.indexOf("image/") !== 0) {
+        window.alert("Chỉ nhận file ảnh.");
+        return;
+      }
+      blocks.appendChild(row(type, file));
+      draw();
+    });
+    picker.click();
+  }
+  function draw() {
+    var page = document.createElement("div");
+    page.className = "desk-preview-split";
+    var article = document.createElement("article");
+    var heading = document.createElement("h3");
+    heading.textContent = title.value.trim() || "Tiêu đề bài";
+    article.appendChild(heading);
+    var first = "";
+    blocks.querySelectorAll(".desk-block").forEach(function (block) {
+      var type = block.dataset.type;
+      if (type === "text") {
+        var raw = block.querySelector("textarea").value.trim();
+        raw.split(/\n\s*\n/).forEach(function (part) {
+          part = part.trim();
+          if (!part) return;
+          var p = document.createElement("p");
+          p.style.whiteSpace = "pre-wrap";
+          p.textContent = part;
+          article.appendChild(p);
+        });
+        return;
+      }
+      var media = block.querySelector(".desk-block-preview img, .desk-block-preview video");
+      if (!media) return;
+      var figure = document.createElement("figure");
+      figure.className = type === "video" ? "wp-block-video" : "wp-block-image";
+      var show = document.createElement(type === "video" ? "video" : "img");
+      if (type === "video") show.controls = true;
+      show.src = media.src;
+      figure.appendChild(show);
+      var cap = block.querySelector('[name="block_caption[]"]');
+      if (cap && cap.value.trim()) {
+        var note = document.createElement("figcaption");
+        note.textContent = cap.value.trim();
+        figure.appendChild(note);
+      }
+      article.appendChild(figure);
+      if (type === "image" && !first) first = media.src;
+    });
+    page.appendChild(article);
+    if (first) {
+      var side = document.createElement("figure");
+      side.className = "panel";
+      var photo = document.createElement("img");
+      photo.src = first;
+      photo.alt = "";
+      side.appendChild(photo);
+      page.appendChild(side);
+    }
+    preview.replaceChildren(page);
+  }
+  document.getElementById("desk-add-text").addEventListener("click", function () {
+    var box = row("text");
+    blocks.appendChild(box);
+    box.querySelector("textarea").focus();
+    draw();
+  });
+  document.getElementById("desk-add-image").addEventListener("click", function () { pick("image"); });
+  document.getElementById("desk-add-video").addEventListener("click", function () { pick("video"); });
+  blocks.addEventListener("click", function (event) {
+    var button = event.target.closest("button");
+    if (!button) return;
+    var block = button.closest(".desk-block");
+    if (!block) return;
+    if (button.classList.contains("drop")) {
+      revoke(block);
+      block.remove();
+      if (!blocks.querySelector(".desk-block")) document.getElementById("desk-add-text").click();
+      draw();
+    } else if (button.classList.contains("up") && block.previousElementSibling) {
+      blocks.insertBefore(block, block.previousElementSibling);
+      draw();
+    } else if (button.classList.contains("down") && block.nextElementSibling) {
+      blocks.insertBefore(block.nextElementSibling, block);
+      draw();
+    } else if (button.classList.contains("swap")) {
+      var input = block.querySelector(".desk-file");
+      if (input) input.click();
+    }
+  });
+  blocks.addEventListener("change", function (event) {
+    var input = event.target;
+    if (!input.classList || !input.classList.contains("desk-file")) return;
+    var file = input.files && input.files[0];
+    var block = input.closest(".desk-block");
+    if (!file || !block) return;
+    var type = block.dataset.type;
+    if (type === "video" && file.size > maxVideo) {
+      input.value = "";
+      window.alert("Video cần nhẹ hơn 1GB.");
+      return;
+    }
+    if (type === "image" && file.type && file.type.indexOf("image/") !== 0) {
+      input.value = "";
+      window.alert("Chỉ nhận file ảnh.");
+      return;
+    }
+    var view = block.querySelector(".desk-block-preview");
+    revoke(block);
+    view.replaceChildren();
+    var media = document.createElement(type === "video" ? "video" : "img");
+    if (type === "video") media.controls = true;
+    var url = URL.createObjectURL(file);
+    media.src = url;
+    media.dataset.blob = url;
+    view.appendChild(media);
+    draw();
+  });
+  form.addEventListener("input", draw);
+  form.addEventListener("submit", function () {
+    var button = form.querySelector('button[type="submit"]');
+    if (button) button.textContent = "Đang tải lên...";
+  });
+  draw();
+})();
+JS;
+    echo '</script>';
 }
