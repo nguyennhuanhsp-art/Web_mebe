@@ -21,11 +21,18 @@ Text Domain: thanh-lan
   width: auto !important;
   margin: 0 !important;
   float: none;
+  display: flex;
+  flex-direction: column;
   background: #fff;
   border-radius: 16px;
   overflow: hidden;
   box-shadow: var(--shadow);
   padding-bottom: 16px;
+}
+.woocommerce ul.products li.product > .woocommerce-LoopProduct-link {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
 }
 .woocommerce ul.products li.product a img {
   width: 100%;
@@ -126,6 +133,7 @@ Text Domain: thanh-lan
   color: var(--blue-dark);
   font-weight: 800;
 }
+.woocommerce ul.products li.product .price { margin-top: auto; }
 .woocommerce div.product form.cart {
   display: flex;
   gap: 12px;
@@ -160,7 +168,10 @@ Text Domain: thanh-lan
   box-sizing: border-box;
 }
 .woocommerce ul.products li.product .button,
-.woocommerce a.button.add_to_cart_button { width: calc(100% - 28px); }
+.woocommerce ul.products li.product a.button.add_to_cart_button {
+  width: calc(100% - 28px);
+  margin: 14px 14px 0;
+}
 .woocommerce div.product form.cart .single_add_to_cart_button { margin: 0; min-width: 196px; }
 .wc-block-components-quantity-selector { min-height: 52px; }
 .wc-block-components-quantity-selector .wc-block-components-quantity-selector__input,
