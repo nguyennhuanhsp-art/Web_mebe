@@ -258,6 +258,39 @@ add_action('init', function () {
     }
     update_option('thanh_lan_saved_weights', 'yes', false);
 });
+function thanh_lan_copy_billing_to_shipping($order) {
+    if (!is_object($order) || !method_exists($order, 'get_billing_address_1')) {
+        return false;
+    }
+    if ($order->get_shipping_address_1()) {
+        return false;
+    }
+    if (!$order->get_billing_address_1()) {
+        return false;
+    }
+    $fields = array('first_name', 'last_name', 'company', 'address_1', 'address_2', 'city', 'state', 'postcode', 'country', 'phone');
+    foreach ($fields as $field) {
+        $value = $order->{'get_billing_' . $field}();
+        if ($field === 'country' && $value === '') {
+            $value = 'VN';
+        }
+        if ($value !== '' && $value !== null) {
+            $order->{'set_shipping_' . $field}($value);
+        }
+    }
+    foreach (array('province', 'district', 'ward') as $part) {
+        $value = (string) $order->get_meta('_billing_svw_' . $part);
+        if ($value === '' || $value === '0') {
+            $value = (string) $order->get_meta('billing_svw_' . $part);
+        }
+        if ($value !== '' && $value !== '0') {
+            $order->update_meta_data('_shipping_svw_' . $part, $value);
+            $order->update_meta_data('shipping_svw_' . $part, $value);
+        }
+    }
+    return true;
+}
+
 add_action('woocommerce_checkout_create_order', function ($order) {
     $data = array();
     if (isset($_POST['post_data'])) {
@@ -283,7 +316,25 @@ add_action('woocommerce_checkout_create_order', function ($order) {
             $order->update_meta_data('_' . $field, $value);
         }
     }
+    thanh_lan_copy_billing_to_shipping($order);
 }, 20);
+add_action('admin_init', function () {
+    if (get_option('thanh_lan_shipping_address_copy') === 'yes' || !function_exists('wc_get_orders')) {
+        return;
+    }
+    $orders = wc_get_orders(array(
+        'limit' => 30,
+        'orderby' => 'date',
+        'order' => 'DESC',
+        'return' => 'objects',
+    ));
+    foreach ($orders as $order) {
+        if (thanh_lan_copy_billing_to_shipping($order)) {
+            $order->save();
+        }
+    }
+    update_option('thanh_lan_shipping_address_copy', 'yes', false);
+});
 add_action('woocommerce_checkout_update_order_review', function ($post_data) {
     if (!function_exists('WC') || !WC()->session) {
         return;
