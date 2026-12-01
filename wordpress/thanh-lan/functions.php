@@ -20,7 +20,7 @@ add_action('wp_enqueue_scripts', function () {
     );
     wp_enqueue_style('thanh-lan-site', get_template_directory_uri() . '/assets/site.css', array('thanh-lan-fonts'), '1.9.5');
     wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.4.9');
-    wp_enqueue_script('thanh-lan-site', get_template_directory_uri() . '/assets/site.js', array(), '1.8.1', true);
+    wp_enqueue_script('thanh-lan-site', get_template_directory_uri() . '/assets/site.js', array(), '1.8.2', true);
     wp_localize_script('thanh-lan-site', 'thanhLanLead', array(
         'ajax' => admin_url('admin-ajax.php'),
         'nonce' => wp_create_nonce('thanh_lan_lead'),
@@ -138,14 +138,7 @@ if (class_exists('SVW_Shipping_Method_Ghn')) {
     class Thanh_Lan_Zone_GHN extends SVW_Shipping_Method_Ghn {
         public function __construct($instance_id = 0) {
             parent::__construct();
-            $this->enabled = $this->get_option('enabled');
-            $this->title = $this->get_option('title');
-            $this->sender_province = $this->get_option('sender_province');
-            $this->sender_district = $this->get_option('sender_district');
-            $this->sender_ward = $this->get_option('sender_ward');
-            $this->sender_token = $this->get_option('sender_token');
-            $this->instance_id = absint($instance_id);
-            $this->supports[] = 'shipping-zones';
+            thanh_lan_fill_carrier_settings($this, $instance_id);
         }
     }
 }
@@ -153,15 +146,26 @@ if (class_exists('SVW_Shipping_Method_Ghtk')) {
     class Thanh_Lan_Zone_GHTK extends SVW_Shipping_Method_Ghtk {
         public function __construct($instance_id = 0) {
             parent::__construct();
-            $this->enabled = $this->get_option('enabled');
-            $this->title = $this->get_option('title');
-            $this->sender_province = $this->get_option('sender_province');
-            $this->sender_district = $this->get_option('sender_district');
-            $this->sender_ward = $this->get_option('sender_ward');
-            $this->sender_token = $this->get_option('sender_token');
-            $this->instance_id = absint($instance_id);
-            $this->supports[] = 'shipping-zones';
+            thanh_lan_fill_carrier_settings($this, $instance_id);
         }
+    }
+}
+function thanh_lan_fill_carrier_settings($method, $instance_id) {
+    $method->instance_id = absint($instance_id);
+    $method->supports[] = 'shipping-zones';
+    $global = get_option('woocommerce_' . $method->id . '_settings', array());
+    if (!is_array($global)) {
+        $global = array();
+    }
+    foreach (array('enabled', 'title', 'sender_province', 'sender_district', 'sender_ward', 'sender_token') as $key) {
+        $value = $method->get_option($key);
+        if (($value === '' || $value === null || $value === false) && isset($global[$key]) && $global[$key] !== '') {
+            $value = $global[$key];
+        }
+        if ($key === 'enabled' && ($value === '1' || $value === 1)) {
+            $value = 'yes';
+        }
+        $method->$key = $value;
     }
 }
 add_filter('woocommerce_shipping_methods', function ($methods) {
@@ -181,6 +185,45 @@ function thanh_lan_default_weight($weight, $product) {
     }
     return $weight;
 }
+add_action('init', function () {
+    if (get_option('thanh_lan_saved_weights') === 'yes' || !function_exists('wc_get_products')) {
+        return;
+    }
+    $ids = wc_get_products(array(
+        'status' => 'publish',
+        'limit' => -1,
+        'return' => 'ids',
+    ));
+    foreach ($ids as $id) {
+        $product = wc_get_product($id);
+        if (!$product) {
+            continue;
+        }
+        $raw = $product->get_data()['weight'];
+        if ($raw === '' || $raw === null || (float) $raw <= 0) {
+            $product->set_weight('0.3');
+            $product->save();
+        }
+    }
+    update_option('thanh_lan_saved_weights', 'yes', false);
+});
+add_action('woocommerce_checkout_update_order_review', function ($post_data) {
+    if (!function_exists('WC') || !WC()->session) {
+        return;
+    }
+    $data = array();
+    parse_str((string) $post_data, $data);
+    $map = array(
+        'province_id' => 'billing_svw_province',
+        'district_id' => 'billing_svw_district',
+        'ward_id' => 'billing_svw_ward',
+    );
+    foreach ($map as $session_key => $field) {
+        if (!empty($data[$field])) {
+            WC()->session->set($session_key, wc_clean(wp_unslash($data[$field])));
+        }
+    }
+});
 add_filter('woocommerce_cart_shipping_packages', function ($packages) {
     $payment = (function_exists('WC') && WC()->session) ? (string) WC()->session->get('chosen_payment_method') : '';
     foreach ($packages as $index => $package) {
@@ -302,11 +345,10 @@ add_action('woocommerce_review_order_before_order_total', function () {
         $cost += (float) $package['rates'][$rate_id]->get_cost();
         $found = true;
     }
-    if (!$found) {
-        return;
+    if ($found) {
+        $amount = $cost <= 0 ? 'Miễn phí' : wc_price($cost);
+        echo '<tr class="checkout-ship-fee"><th>Phí vận chuyển</th><td data-title="Phí vận chuyển">' . wp_kses_post($amount) . '</td></tr>';
     }
-    $amount = $cost <= 0 ? 'Miễn phí' : wc_price($cost);
-    echo '<tr class="checkout-ship-fee"><th>Phí vận chuyển</th><td data-title="Phí vận chuyển">' . wp_kses_post($amount) . '</td></tr>';
 });
 add_filter('gettext', function ($translated, $text, $domain) {
     if ($domain !== 'woocommerce') {
@@ -334,6 +376,8 @@ add_filter('gettext', function ($translated, $text, $domain) {
         'Have a coupon?' => 'Có mã giảm giá?',
         'Click here to enter your code' => 'Bấm để nhập mã',
         'Order notes' => 'Ghi chú đơn hàng',
+        'No shipping method has been selected. Please double check your address, or contact us if you need any help.' => 'Chưa tính được phí vận chuyển. Chị chọn đủ Tỉnh, Quận/Huyện và Phường/Xã. Nếu chuyển khoản trước thì phí ship là miễn phí.',
+        'There are no shipping options available. Please ensure that your address has been entered correctly, or contact us if you need any help.' => 'Chưa tính được phí vận chuyển. Chị chọn đủ Tỉnh, Quận/Huyện và Phường/Xã.',
         'Notes about your order, e.g. special notes for delivery.' => 'Ghi chú giao hàng, nếu có',
     );
     if (isset($shop_words[$text])) {

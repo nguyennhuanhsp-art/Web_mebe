@@ -343,3 +343,10 @@ if (pickMore) {
   run();
   new MutationObserver(run).observe(document.body, { childList: true, subtree: true, characterData: true });
 })();
+
+document.addEventListener("DOMContentLoaded", function () {
+  if (!window.jQuery) return;
+  jQuery(document.body).on("change", "#billing_svw_province, #billing_svw_district, #billing_svw_ward", function () {
+    jQuery(document.body).trigger("update_checkout");
+  });
+});
