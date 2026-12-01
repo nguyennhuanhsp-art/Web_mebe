@@ -69,6 +69,7 @@ $topic = function ($slug) {
             <li><a href="<?php echo esc_url($topic('dau-an-thanh-lan')); ?>">Dấu ấn Thanh Lan</a></li>
           </ul>
         </li>
+        <li><a href="<?php echo esc_url(function_exists('wc_get_cart_url') ? wc_get_cart_url() : home_url('/gio-hang/')); ?>">Giỏ hàng</a></li>
         <li><a href="<?php echo esc_url(home_url('/tu-van/')); ?>">Nhận tư vấn</a></li>
       </ul>
       <form class="search" action="<?php echo esc_url(home_url('/')); ?>" method="get"><input name="s" type="search" placeholder="Tìm trang" aria-label="Tìm kiếm" value="<?php echo esc_attr(get_search_query()); ?>" /><button type="submit">Tìm</button></form>

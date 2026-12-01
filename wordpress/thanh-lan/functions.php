@@ -18,16 +18,21 @@ add_action('wp_enqueue_scripts', function () {
         array(),
         null
     );
-    wp_enqueue_style('thanh-lan-site', get_template_directory_uri() . '/assets/site.css', array('thanh-lan-fonts'), '1.9.3');
-    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.3.7');
-    wp_enqueue_script('thanh-lan-site', get_template_directory_uri() . '/assets/site.js', array(), '1.7.7', true);
+    wp_enqueue_style('thanh-lan-site', get_template_directory_uri() . '/assets/site.css', array('thanh-lan-fonts'), '1.9.4');
+    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.3.9');
+    wp_enqueue_script('thanh-lan-site', get_template_directory_uri() . '/assets/site.js', array(), '1.7.9', true);
     wp_localize_script('thanh-lan-site', 'thanhLanLead', array(
         'ajax' => admin_url('admin-ajax.php'),
         'nonce' => wp_create_nonce('thanh_lan_lead'),
     ));
 });
 
-add_filter('woocommerce_enqueue_styles', '__return_empty_array');
+add_filter('woocommerce_enqueue_styles', function ($styles) {
+    if (function_exists('is_cart') && (is_cart() || is_checkout())) {
+        return $styles;
+    }
+    return array();
+});
 
 add_filter('woocommerce_product_tabs', function ($tabs) {
     if (isset($tabs['description'])) {
@@ -45,67 +50,41 @@ add_filter('gettext', function ($translated, $text, $domain) {
     if ($domain !== 'woocommerce') {
         return $translated;
     }
-    if ($text === 'Description') {
-        return 'Mô tả';
-    }
-    if ($text === 'Related products') {
-        return 'Sản phẩm liên quan';
+    $shop_words = array(
+        'Description' => 'Mô tả',
+        'Related products' => 'Sản phẩm liên quan',
+        'Add to cart' => 'Thêm vào giỏ',
+        'View cart' => 'Xem giỏ hàng',
+        'Cart' => 'Giỏ hàng',
+        'Checkout' => 'Thanh toán',
+        'Place order' => 'Đặt hàng',
+        'Proceed to checkout' => 'Đến trang thanh toán',
+        'Update cart' => 'Cập nhật giỏ',
+        'Subtotal' => 'Tạm tính',
+        'Total' => 'Tổng',
+        'Shipping' => 'Vận chuyển',
+        'Read more' => 'Xem sản phẩm',
+        'Continue shopping' => 'Tiếp tục mua',
+        '&ldquo;%s&rdquo; has been added to your cart.' => 'Đã thêm “%s” vào giỏ hàng.',
+    );
+    if (isset($shop_words[$text])) {
+        return $shop_words[$text];
     }
     return $translated;
 }, 10, 3);
 
-add_filter('woocommerce_is_purchasable', '__return_false');
-add_filter('woocommerce_cart_redirect_after_error', function () {
-    return home_url('/cua-hang/');
-});
-add_action('template_redirect', function () {
-    if (function_exists('is_cart') && (is_cart() || is_checkout())) {
-        wp_safe_redirect(home_url('/cua-hang/'));
-        exit;
-    }
-});
-remove_action('woocommerce_after_shop_loop_item', 'woocommerce_template_loop_add_to_cart', 10);
-remove_action('woocommerce_after_shop_loop_item_title', 'woocommerce_template_loop_price', 10);
-remove_action('woocommerce_single_product_summary', 'woocommerce_template_single_price', 10);
-remove_action('woocommerce_single_product_summary', 'woocommerce_template_single_add_to_cart', 30);
 remove_action('woocommerce_before_shop_loop', 'woocommerce_result_count', 20);
 remove_action('woocommerce_before_shop_loop', 'woocommerce_catalog_ordering', 30);
-add_action('wp_enqueue_scripts', function () {
-    wp_dequeue_script('wc-cart-fragments');
-    wp_deregister_script('wc-cart-fragments');
-}, 100);
-
-add_action('init', function () {
-    if (PHP_SAPI === 'cli' || is_admin() || wp_doing_ajax() || wp_doing_cron()) {
-        return;
-    }
-    $expire = time() - DAY_IN_SECONDS;
-    $secure = is_ssl();
-    $domain = defined('COOKIE_DOMAIN') ? COOKIE_DOMAIN : '';
-    $paths = array('/');
-    if (defined('COOKIEPATH') && COOKIEPATH) {
-        $paths[] = COOKIEPATH;
-    }
-    if (defined('SITECOOKIEPATH') && SITECOOKIEPATH) {
-        $paths[] = SITECOOKIEPATH;
-    }
-    foreach (array_keys($_COOKIE) as $name) {
-        $drop = $name === 'woocommerce_cart_hash'
-            || $name === 'woocommerce_items_in_cart'
-            || strpos($name, 'wp_woocommerce_session_') === 0;
-        if (!$drop) {
-            continue;
-        }
-        foreach (array_unique($paths) as $path) {
-            setcookie($name, '', $expire, $path, $domain, $secure, true);
-        }
-        unset($_COOKIE[$name]);
-    }
-}, 1);
 
 add_filter('document_title_parts', function ($parts) {
     if (is_404()) {
         $parts['title'] = 'Trang này không còn';
+    }
+    if (function_exists('is_cart') && is_cart()) {
+        $parts['title'] = 'Giỏ hàng';
+    }
+    if (function_exists('is_checkout') && is_checkout() && !is_order_received_page()) {
+        $parts['title'] = 'Thanh toán';
     }
     return $parts;
 });
@@ -161,15 +140,6 @@ function thanh_lan_is_tram($product) {
     return $product && $product->get_slug() === 'tinh-dau-tram-bao-ngoc';
 }
 
-function thanh_lan_tram_price() {
-    global $product;
-    if (!thanh_lan_is_tram($product)) {
-        return;
-    }
-    echo '<p class="product-sale-price">Dầu tràm 210.000đ</p>';
-}
-add_action('woocommerce_after_shop_loop_item_title', 'thanh_lan_tram_price', 6);
-add_action('woocommerce_single_product_summary', 'thanh_lan_tram_price', 6);
 
 function thanh_lan_product_slider() {
     global $product;
@@ -210,22 +180,6 @@ function thanh_lan_product_slider() {
 }
 remove_action('woocommerce_before_single_product_summary', 'woocommerce_show_product_images', 20);
 add_action('woocommerce_before_single_product_summary', 'thanh_lan_product_slider', 20);
-
-function thanh_lan_quote_button($centered = false) {
-    global $product;
-    $name = $product ? $product->get_name() : '';
-    $url = add_query_arg('sanpham', $name, home_url('/tu-van/'));
-    $link = '<a class="button quote" href="' . esc_url($url) . '">Liên Hệ Báo Giá</a>';
-    if ($centered) {
-        echo '<p class="product-quote">' . $link . '</p>';
-        return;
-    }
-    echo $link;
-}
-add_action('woocommerce_after_shop_loop_item', 'thanh_lan_quote_button', 15);
-add_action('woocommerce_single_product_summary', function () {
-    thanh_lan_quote_button(true);
-}, 15);
 
 function thanh_lan_shop_note() {
     echo '<p class="shop-note">Sản phẩm được phân phối trong hệ thống Thanh Lan Spa và các cơ sở chăm sóc mẹ &amp; bé các bệnh viện Xuyên Á trên toàn quốc. Liên hệ để được báo giá sỉ.</p>';

@@ -331,7 +331,7 @@ function thanh_lan_desk_screen() {
         echo '</nav>';
         thanh_lan_desk_notice();
         if ($tab === 'products' || $tab === 'product') {
-            echo '<p class="desk-hint">Giá và kho lưu trong WooCommerce. Trang cửa hàng khách xem vẫn là báo giá cho đến khi bật đặt hàng.</p>';
+            echo '<p class="desk-hint">Khách thêm sản phẩm có giá vào giỏ rồi đặt hàng. Đơn mới gửi về mail cửa hàng.</p>';
         }
         if ($tab === 'overview') {
             thanh_lan_desk_overview();

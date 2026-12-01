@@ -276,3 +276,63 @@ if (resultBox) {
     });
   }
 }
+
+(function () {
+  const body = document.body;
+  if (!body.classList.contains("woocommerce-cart") && !body.classList.contains("woocommerce-checkout")) return;
+  const exact = {
+    "Proceed to Checkout": "Đến trang thanh toán",
+    "Products in cart": "Sản phẩm trong giỏ",
+    "Estimated total": "Tổng tạm tính",
+    "Add coupons": "Mã giảm giá",
+    "Add a note to your order": "Ghi chú đơn hàng",
+    "Contact information": "Thông tin liên hệ",
+    "Email address": "Email",
+    "Shipping address": "Địa chỉ giao hàng",
+    "Shipping options": "Hình thức giao hàng",
+    "Payment options": "Hình thức thanh toán",
+    "Use same address for billing": "Dùng địa chỉ này để xuất hóa đơn",
+    "Order summary": "Đơn hàng",
+    "Return to Cart": "Về giỏ hàng",
+    "Your cart is empty": "Giỏ hàng đang trống",
+    "Return to shop": "Về cửa hàng",
+    "Place Order": "Đặt hàng",
+    "CART TOTALS": "Tạm tính",
+    "Cart totals": "Tạm tính",
+    "First name": "Tên",
+    "Last name": "Họ",
+    "Subtotal": "Tạm tính",
+    "FREE": "Miễn phí",
+    "Free": "Miễn phí",
+    "Total": "Tổng",
+    "PRODUCT": "Sản phẩm",
+    "DETAILS": "Chi tiết",
+  };
+  const swap = (value) => {
+    if (!value) return value;
+    const trimmed = value.trim();
+    if (Object.prototype.hasOwnProperty.call(exact, trimmed)) {
+      return value.replace(trimmed, exact[trimmed]);
+    }
+    if (/\bFree\b/.test(trimmed) && trimmed.length < 40) {
+      return value.replace(/\bFree\b/g, "Miễn phí");
+    }
+    return value;
+  };
+  const walk = (node) => {
+    if (node.nodeType === 3) {
+      const next = swap(node.nodeValue);
+      if (next !== node.nodeValue) node.nodeValue = next;
+      return;
+    }
+    if (node.nodeType !== 1 || node.tagName === "SCRIPT" || node.tagName === "STYLE") return;
+    if (node.placeholder) {
+      const next = swap(node.placeholder);
+      if (next !== node.placeholder) node.placeholder = next;
+    }
+    Array.from(node.childNodes).forEach(walk);
+  };
+  const run = () => walk(document.body);
+  run();
+  new MutationObserver(run).observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
