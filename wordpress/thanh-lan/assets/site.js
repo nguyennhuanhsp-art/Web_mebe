@@ -277,6 +277,11 @@ if (resultBox) {
   }
 }
 
+const pickMore = document.getElementById("chon-them");
+if (pickMore) {
+  pickMore.scrollIntoView({ block: "start" });
+}
+
 (function () {
   const body = document.body;
   if (!body.classList.contains("woocommerce-cart") && !body.classList.contains("woocommerce-checkout")) return;

@@ -19,8 +19,8 @@ add_action('wp_enqueue_scripts', function () {
         null
     );
     wp_enqueue_style('thanh-lan-site', get_template_directory_uri() . '/assets/site.css', array('thanh-lan-fonts'), '1.9.5');
-    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.4.2');
-    wp_enqueue_script('thanh-lan-site', get_template_directory_uri() . '/assets/site.js', array(), '1.8.0', true);
+    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.4.3');
+    wp_enqueue_script('thanh-lan-site', get_template_directory_uri() . '/assets/site.js', array(), '1.8.1', true);
     wp_localize_script('thanh-lan-site', 'thanhLanLead', array(
         'ajax' => admin_url('admin-ajax.php'),
         'nonce' => wp_create_nonce('thanh_lan_lead'),
@@ -61,8 +61,78 @@ add_filter('woocommerce_product_description_heading', function () {
     return 'Mô tả';
 });
 add_filter('woocommerce_product_related_products_heading', function () {
-    return 'Sản phẩm liên quan';
+    return 'Chọn thêm cùng nhóm';
 });
+add_filter('pre_option_woocommerce_cart_redirect_after_add', function () {
+    return 'no';
+});
+add_filter('woocommerce_add_to_cart_redirect', '__return_empty_string');
+
+function thanh_lan_added_actions($product_id = 0) {
+    $shop = function_exists('wc_get_page_permalink') ? wc_get_page_permalink('shop') : home_url('/cua-hang/');
+    if ($product_id) {
+        $terms = get_the_terms($product_id, 'product_cat');
+        if ($terms && !is_wp_error($terms)) {
+            $link = get_term_link($terms[0]);
+            if (!is_wp_error($link)) {
+                $shop = $link;
+            }
+        }
+    }
+    $cart = function_exists('wc_get_cart_url') ? wc_get_cart_url() : home_url('/cart/');
+    return '<span class="added-actions"><a class="button continue" href="' . esc_url($shop) . '">Tiếp tục mua sắm</a><a class="button to-cart" href="' . esc_url($cart) . '">Đến giỏ hàng</a></span>';
+}
+add_filter('wc_add_to_cart_message_html', function ($message, $products) {
+    $id = 0;
+    if (is_array($products) && $products) {
+        $id = (int) array_key_first($products);
+    }
+    $name = $id ? get_the_title($id) : '';
+    $line = $name !== '' ? 'Đã thêm “' . esc_html($name) . '” vào giỏ.' : 'Đã thêm vào giỏ.';
+    return '<span class="added-line">' . $line . '</span>' . thanh_lan_added_actions($id);
+}, 10, 2);
+add_action('woocommerce_after_single_product_summary', function () {
+    global $product;
+    if (!$product || !function_exists('WC') || !WC()->cart) {
+        return;
+    }
+    $found = false;
+    foreach (WC()->cart->get_cart() as $item) {
+        if ((int) $item['product_id'] === (int) $product->get_id()) {
+            $found = true;
+            break;
+        }
+    }
+    if (!$found) {
+        return;
+    }
+    echo '<div class="pick-more" id="chon-them"><p>Mua thêm sản phẩm cùng nhóm bên dưới, hoặc xem giỏ hàng.</p>' . thanh_lan_added_actions($product->get_id()) . '</div>';
+}, 15);
+add_filter('woocommerce_output_related_products_args', function ($args) {
+    $args['posts_per_page'] = 3;
+    $args['columns'] = 3;
+    return $args;
+});
+add_filter('woocommerce_related_products', function ($related, $product_id) {
+    $terms = get_the_terms($product_id, 'product_cat');
+    if (!$terms || is_wp_error($terms) || !function_exists('wc_get_products')) {
+        return $related;
+    }
+    $slugs = array();
+    foreach ($terms as $term) {
+        $slugs[] = $term->slug;
+    }
+    $ids = wc_get_products(array(
+        'status' => 'publish',
+        'limit' => 3,
+        'exclude' => array((int) $product_id),
+        'category' => $slugs,
+        'return' => 'ids',
+        'orderby' => 'title',
+        'order' => 'ASC',
+    ));
+    return $ids ? $ids : $related;
+}, 10, 2);
 add_filter('gettext', function ($translated, $text, $domain) {
     if ($domain !== 'woocommerce') {
         return $translated;
