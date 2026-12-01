@@ -207,6 +207,32 @@ add_action('init', function () {
     }
     update_option('thanh_lan_saved_weights', 'yes', false);
 });
+add_action('woocommerce_checkout_create_order', function ($order) {
+    $data = array();
+    if (isset($_POST['post_data'])) {
+        parse_str(wp_unslash($_POST['post_data']), $data);
+    }
+    foreach ($_POST as $key => $value) {
+        if (is_string($key) && strpos($key, 'billing_svw_') === 0) {
+            $data[$key] = $value;
+        }
+    }
+    $map = array(
+        'billing_svw_province' => 'province_id',
+        'billing_svw_district' => 'district_id',
+        'billing_svw_ward' => 'ward_id',
+    );
+    foreach ($map as $field => $session_key) {
+        $value = isset($data[$field]) ? wc_clean(wp_unslash($data[$field])) : '';
+        if (($value === '' || $value === '0') && function_exists('WC') && WC()->session) {
+            $value = (string) WC()->session->get($session_key);
+        }
+        if ($value !== '' && $value !== '0') {
+            $order->update_meta_data($field, $value);
+            $order->update_meta_data('_' . $field, $value);
+        }
+    }
+}, 20);
 add_action('woocommerce_checkout_update_order_review', function ($post_data) {
     if (!function_exists('WC') || !WC()->session) {
         return;
