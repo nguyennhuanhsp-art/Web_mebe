@@ -19,7 +19,7 @@ add_action('wp_enqueue_scripts', function () {
         null
     );
     wp_enqueue_style('thanh-lan-site', get_template_directory_uri() . '/assets/site.css', array('thanh-lan-fonts'), '1.9.5');
-    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.4.6');
+    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.4.9');
     wp_enqueue_script('thanh-lan-site', get_template_directory_uri() . '/assets/site.js', array(), '1.8.1', true);
     wp_localize_script('thanh-lan-site', 'thanhLanLead', array(
         'ajax' => admin_url('admin-ajax.php'),
@@ -255,22 +255,59 @@ add_filter('woocommerce_package_rates', function ($rates, $package) {
         $payment = (string) WC()->session->get('chosen_payment_method');
     }
     $prepaid = ($payment === 'bacs');
+    $carriers = array();
     foreach ($rates as $rate_id => $rate) {
         $method = $rate->get_method_id();
-        $carrier = in_array($method, array('svw_shipping_ghn', 'svw_ghn', 'svw_shipping_ghtk', 'svw_ghtk'), true);
-        if ($method === 'flat_rate') {
+        $is_carrier = in_array($method, array('svw_shipping_ghn', 'svw_ghn', 'svw_shipping_ghtk', 'svw_ghtk'), true);
+        if ($prepaid) {
+            if ($method !== 'free_shipping') {
+                unset($rates[$rate_id]);
+            }
+            continue;
+        }
+        if (!$is_carrier) {
             unset($rates[$rate_id]);
             continue;
         }
-        if ($prepaid && $carrier) {
-            unset($rates[$rate_id]);
-        }
-        if (!$prepaid && $method === 'free_shipping') {
-            unset($rates[$rate_id]);
+        $carriers[$rate_id] = (float) $rate->get_cost();
+    }
+    if (!$prepaid && $carriers) {
+        asort($carriers);
+        $keep = array_key_first($carriers);
+        foreach ($rates as $rate_id => $rate) {
+            if ($rate_id !== $keep) {
+                unset($rates[$rate_id]);
+            }
         }
     }
     return $rates;
 }, 100, 2);
+add_filter('woocommerce_shipping_chosen_method', function ($chosen, $rates) {
+    $ids = array_keys($rates);
+    return $ids ? $ids[0] : $chosen;
+}, 10, 2);
+add_action('woocommerce_review_order_before_order_total', function () {
+    if (!function_exists('WC') || !WC()->cart || !WC()->cart->needs_shipping() || !WC()->session) {
+        return;
+    }
+    $packages = WC()->shipping()->get_packages();
+    $chosen = (array) WC()->session->get('chosen_shipping_methods', array());
+    $cost = 0.0;
+    $found = false;
+    foreach ($packages as $index => $package) {
+        $rate_id = isset($chosen[$index]) ? $chosen[$index] : '';
+        if ($rate_id === '' || empty($package['rates'][$rate_id])) {
+            continue;
+        }
+        $cost += (float) $package['rates'][$rate_id]->get_cost();
+        $found = true;
+    }
+    if (!$found) {
+        return;
+    }
+    $amount = $cost <= 0 ? 'Miễn phí' : wc_price($cost);
+    echo '<tr class="checkout-ship-fee"><th>Phí vận chuyển</th><td data-title="Phí vận chuyển">' . wp_kses_post($amount) . '</td></tr>';
+});
 add_filter('gettext', function ($translated, $text, $domain) {
     if ($domain !== 'woocommerce') {
         return $translated;
