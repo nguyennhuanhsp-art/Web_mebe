@@ -323,6 +323,12 @@ add_filter('woocommerce_package_rates', function ($rates, $package) {
             }
         }
     }
+    if (!$prepaid && !$rates) {
+        $fee = thanh_lan_ghtk_fee($package);
+        if ($fee > 0) {
+            $rates['thanh_lan_ghtk'] = new WC_Shipping_Rate('thanh_lan_ghtk', 'GHTK — cước theo địa chỉ', $fee, array(), 'svw_shipping_ghtk');
+        }
+    }
     return $rates;
 }, 100, 2);
 add_filter('woocommerce_shipping_chosen_method', function ($chosen, $rates) {
@@ -350,6 +356,64 @@ add_action('woocommerce_review_order_before_order_total', function () {
         echo '<tr class="checkout-ship-fee"><th>Phí vận chuyển</th><td data-title="Phí vận chuyển">' . wp_kses_post($amount) . '</td></tr>';
     }
 });
+function thanh_lan_ghtk_fee($package) {
+    if (!defined('SVW_API_GHTK_URL') || !class_exists('SVW_Ultility')) {
+        return 0;
+    }
+    $settings = get_option('woocommerce_svw_shipping_ghtk_settings', array());
+    if (empty($settings['sender_token'])) {
+        return 0;
+    }
+    $dest = isset($package['destination']) ? $package['destination'] : array();
+    $province = SVW_Ultility::get_detail_province(isset($dest['province']) ? $dest['province'] : '');
+    $district = SVW_Ultility::get_detail_district(isset($dest['district']) ? $dest['district'] : '');
+    $from_province = SVW_Ultility::get_detail_province(isset($settings['sender_province']) ? $settings['sender_province'] : '');
+    $from_district = SVW_Ultility::get_detail_district(isset($settings['sender_district']) ? $settings['sender_district'] : '');
+    if ($province === '' || $district === '' || $from_province === '' || $from_district === '') {
+        return 0;
+    }
+    $weight = 0.0;
+    if (!empty($package['contents'])) {
+        foreach ($package['contents'] as $item) {
+            $product = isset($item['data']) ? $item['data'] : null;
+            $item_weight = $product ? (float) $product->get_weight() : 0;
+            if ($item_weight <= 0) {
+                $item_weight = 0.3;
+            }
+            $weight += $item_weight * max(1, (int) $item['quantity']);
+        }
+    }
+    if (get_option('woocommerce_weight_unit') === 'g') {
+        $weight = $weight / 1000;
+    }
+    if ($weight <= 0) {
+        $weight = 0.3;
+    }
+    $key = 'tl_ghtk_' . md5($from_province . '|' . $from_district . '|' . $province . '|' . $district . '|' . $weight);
+    $cached = get_transient($key);
+    if ($cached !== false) {
+        return (float) $cached;
+    }
+    $response = wp_remote_get(SVW_API_GHTK_URL . '/services/shipment/fee?' . http_build_query(array(
+        'pick_province' => $from_province,
+        'pick_district' => $from_district,
+        'province' => $province,
+        'district' => $district,
+        'weight' => $weight,
+    )), array(
+        'timeout' => 20,
+        'headers' => array('Token' => $settings['sender_token']),
+    ));
+    $fee = 0.0;
+    if (!is_wp_error($response)) {
+        $data = json_decode(wp_remote_retrieve_body($response));
+        if (isset($data->fee->fee) && (float) $data->fee->fee > 0) {
+            $fee = (float) $data->fee->fee;
+        }
+    }
+    set_transient($key, $fee, $fee > 0 ? 15 * MINUTE_IN_SECONDS : MINUTE_IN_SECONDS);
+    return $fee;
+}
 add_filter('gettext', function ($translated, $text, $domain) {
     if ($domain !== 'woocommerce') {
         return $translated;
