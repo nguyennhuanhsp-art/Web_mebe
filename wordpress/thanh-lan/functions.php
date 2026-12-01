@@ -14,7 +14,7 @@ add_action('after_setup_theme', function () {
 add_action('wp_enqueue_scripts', function () {
     wp_enqueue_style(
         'thanh-lan-fonts',
-        'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Great+Vibes&family=Playfair+Display:wght@600;700&display=swap',
+        'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Great+Vibes&family=Playfair+Display:wght@600;700&display=swap',
         array(),
         null
     );
@@ -29,7 +29,8 @@ add_action('wp_enqueue_scripts', function () {
 
 function thanh_lan_header_cart() {
     $count = 0;
-    if (function_exists('WC') && WC()->cart) {
+    $has_items = isset($_COOKIE['woocommerce_items_in_cart']) && $_COOKIE['woocommerce_items_in_cart'] !== '0';
+    if ($has_items && function_exists('WC') && WC()->cart) {
         $count = WC()->cart->get_cart_contents_count();
     }
     $url = function_exists('wc_get_cart_url') ? wc_get_cart_url() : home_url('/cart/');
@@ -50,6 +51,56 @@ add_filter('woocommerce_enqueue_styles', function ($styles) {
     }
     return array();
 });
+
+add_action('wp_enqueue_scripts', function () {
+    if (is_admin()) {
+        return;
+    }
+    $shop_screen = function_exists('is_woocommerce') && (is_woocommerce() || is_cart() || is_checkout() || is_account_page());
+    if ($shop_screen) {
+        return;
+    }
+    foreach (array('wc-cart-fragments', 'woocommerce', 'wc-add-to-cart', 'jquery-blockui', 'js-cookie', 'sourcebuster-js', 'wc-order-attribution') as $handle) {
+        wp_dequeue_script($handle);
+        wp_deregister_script($handle);
+    }
+    foreach (array('wc-blocks-style', 'wc-blocks-packages-style', 'wc-blocks-vendors-style') as $handle) {
+        wp_dequeue_style($handle);
+    }
+    if (!is_user_logged_in()) {
+        wp_deregister_script('heartbeat');
+    }
+}, 100);
+
+add_action('wp_enqueue_scripts', function () {
+    if (is_admin()) {
+        return;
+    }
+    wp_dequeue_style('global-styles');
+    wp_dequeue_style('classic-theme-styles');
+    if (!is_singular('post')) {
+        wp_dequeue_style('wp-block-library');
+        wp_dequeue_style('wp-block-library-theme');
+    }
+}, 100);
+
+add_action('init', function () {
+    remove_action('wp_head', 'print_emoji_detection_script', 7);
+    remove_action('admin_print_scripts', 'print_emoji_detection_script');
+    remove_action('wp_print_styles', 'print_emoji_styles');
+    remove_action('admin_print_styles', 'print_emoji_styles');
+    remove_filter('the_content_feed', 'wp_staticize_emoji');
+    remove_filter('comment_text_rss', 'wp_staticize_emoji');
+    remove_filter('wp_mail', 'wp_staticize_emoji_for_email');
+    add_filter('emoji_svg_url', '__return_false');
+});
+add_filter('tiny_mce_plugins', function ($plugins) {
+    return is_array($plugins) ? array_diff($plugins, array('wpemoji')) : array();
+});
+add_filter('wp_revisions_to_keep', function () {
+    return 3;
+});
+add_filter('xmlrpc_enabled', '__return_false');
 
 add_filter('woocommerce_product_tabs', function ($tabs) {
     if (isset($tabs['description'])) {
@@ -660,3 +711,257 @@ add_action('wp_head', function () {
 }, 1);
 
 require_once get_template_directory() . '/shop-desk.php';
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+add_action('init', 'thanh_lan_sync_service_copy', 40);
+
+function thanh_lan_pack_list($items) {
+    return '<ul class="clean"><li>' . implode('</li><li>', $items) . '</li></ul>';
+}
+
+function thanh_lan_mother_list($counts, $shape) {
+    $body = 'Massage body kết hợp thiết bị trị liệu sóng ánh sáng, giảm cơn đau và khai thông kinh mạch';
+    return thanh_lan_pack_list(array(
+        'Gội đầu thảo dược: ' . $counts[0] . ' lần',
+        'Chăm sóc da mặt: ' . $counts[1] . ' lần',
+        'Giảm bọng mắt: ' . $counts[2] . ' lần',
+        'Massage ngực, thông tuyến sữa (theo tình trạng)',
+        $body . ': ' . $counts[3] . ' lần',
+        'Làm sáng nách: ' . $counts[4] . ' lần',
+        $shape . ': ' . $counts[5] . ' lần',
+        'Tẩy tế bào chết body: ' . $counts[6] . ' lần',
+        'Ủ trắng body: ' . $counts[7] . ' lần',
+        'Thoa rượu gừng, nghệ: ' . $counts[8] . ' lần',
+        'Xông thảo dược toàn thân: ' . $counts[9] . ' lần',
+        'Xông vùng kín: ' . $counts[10] . ' lần',
+        'Ngâm chân muối thảo dược: ' . $counts[11] . ' lần',
+        'Ủ ấm cơ thể bằng chăn điện: ' . $counts[12] . ' lần',
+        'Cốt nhàu: ' . $counts[13] . ' chai',
+    ));
+}
+
+function thanh_lan_replace_pack($html, $heading, $list) {
+    $pattern = '/(<h3>' . preg_quote($heading, '/') . '<\/h3>\s*<p class="price">[^<]*<\/p>\s*<p>[^<]*<\/p>\s*)<ul class="clean">.*?<\/ul>/s';
+    $replaced = preg_replace($pattern, '$1' . $list, $html, 1, $count);
+    return $count ? $replaced : $html;
+}
+
+function thanh_lan_shrink_upload($relative, &$log) {
+    static $done = array();
+    if (isset($done[$relative])) {
+        return $done[$relative];
+    }
+    $path = WP_CONTENT_DIR . '/uploads/' . $relative;
+    if (!is_readable($path) || !function_exists('imagecreatetruecolor')) {
+        return $done[$relative] = $relative;
+    }
+    $bytes = filesize($path);
+    $jpg_rel = preg_replace('/\.(png|jpe?g|webp)$/i', '.jpg', $relative);
+    $jpg_path = WP_CONTENT_DIR . '/uploads/' . $jpg_rel;
+    if ($jpg_rel !== $relative && is_file($jpg_path) && $bytes !== false && filesize($jpg_path) > 0 && filesize($jpg_path) < $bytes) {
+        return $done[$relative] = $jpg_rel;
+    }
+    if ($bytes !== false && $bytes < 280000) {
+        return $relative;
+    }
+    $info = @getimagesize($path);
+    if (!$info) {
+        return $relative;
+    }
+    switch ($info[2]) {
+        case IMAGETYPE_JPEG:
+            $src = @imagecreatefromjpeg($path);
+            break;
+        case IMAGETYPE_PNG:
+            $src = @imagecreatefrompng($path);
+            break;
+        case IMAGETYPE_WEBP:
+            $src = function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : null;
+            break;
+        default:
+            $src = null;
+    }
+    if (!$src) {
+        $log[] = 'skip ' . $relative;
+        return $relative;
+    }
+    $w = (int) $info[0];
+    $h = (int) $info[1];
+    $max = 1400;
+    $scale = min(1, $max / max($w, $h));
+    $nw = max(1, (int) round($w * $scale));
+    $nh = max(1, (int) round($h * $scale));
+    $dst = imagecreatetruecolor($nw, $nh);
+    $white = imagecolorallocate($dst, 255, 255, 255);
+    imagefilledrectangle($dst, 0, 0, $nw, $nh, $white);
+    imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+    imagedestroy($src);
+    $jpg = preg_replace('/\.(png|jpe?g|webp)$/i', '.jpg', $path);
+    $tmp = $jpg . '.tmp';
+    imagejpeg($dst, $tmp, 76);
+    imagedestroy($dst);
+    if (!is_file($tmp)) {
+        return $relative;
+    }
+    $saved = filesize($tmp);
+    if ($saved === false || ($bytes !== false && $saved >= $bytes && $jpg === $path)) {
+        unlink($tmp);
+        return $relative;
+    }
+    if (!@rename($tmp, $jpg)) {
+        unlink($tmp);
+        return $relative;
+    }
+    $new = preg_replace('/\.(png|jpe?g|webp)$/i', '.jpg', $relative);
+    $log[] = $relative . ' ' . (int) $bytes . ' -> ' . $new . ' ' . (int) $saved;
+    return $done[$relative] = $new;
+}
+
+function thanh_lan_shrink_html($html, &$log) {
+    if (!preg_match_all('#/wp-content/uploads/(2026/11/[^"\'?\s>]+\.(?:png|jpe?g|webp))#i', $html, $matches)) {
+        return $html;
+    }
+    foreach (array_unique($matches[1]) as $relative) {
+        $new = thanh_lan_shrink_upload($relative, $log);
+        if ($new !== $relative) {
+            $html = str_replace('uploads/' . $relative, 'uploads/' . $new, $html);
+        }
+    }
+    return $html;
+}
+
+function thanh_lan_sync_service_copy() {
+    if (get_option('thanh_lan_service_copy_v') === '6') {
+        return;
+    }
+    if (get_transient('thanh_lan_service_copy_lock')) {
+        return;
+    }
+    set_transient('thanh_lan_service_copy_lock', '1', 3 * MINUTE_IN_SECONDS);
+    kses_remove_filters();
+    $log = array();
+
+    $basic = 'Định hình săn chắc bụng';
+    $ems = 'Định hình vóc dáng bằng máy EMS';
+    $lists = array(
+        '30 ngày cơ bản' => thanh_lan_mother_list(array(5, 6, 15, 6, 15, 15, 5, 5, 20, 5, 20, 15, 20, 3), $basic),
+        '20 ngày cơ bản' => thanh_lan_mother_list(array(4, 4, 10, 5, 10, 10, 4, 4, 10, 4, 15, 10, 10, 2), $basic),
+        '10 ngày cơ bản' => thanh_lan_mother_list(array(2, 2, 5, 2, 5, 5, 2, 2, 7, 2, 4, 4, 7, 1), $basic),
+        '10 ngày VIP' => thanh_lan_mother_list(array(2, 2, 5, 2, 5, 5, 2, 2, 7, 2, 4, 4, 7, 1), $basic),
+        '20 ngày VIP' => thanh_lan_mother_list(array(4, 4, 10, 5, 10, 10, 4, 4, 10, 4, 15, 10, 10, 2), $ems),
+        '30 ngày VIP' => thanh_lan_mother_list(array(5, 6, 15, 6, 15, 15, 5, 5, 20, 5, 20, 15, 20, 3), $ems),
+    );
+
+    $pages = get_posts(array(
+        'post_type' => 'page',
+        'post_status' => 'publish',
+        'posts_per_page' => 20,
+        'post_name__in' => array('cham-soc-me-be', 'giam-eo', 'dich-vu', 'tam-be', 'thong-tac-tia-sua'),
+    ));
+    $front_id = (int) get_option('page_on_front');
+    if ($front_id) {
+        $front = get_post($front_id);
+        if ($front) {
+            $pages[] = $front;
+        }
+    }
+    $log[] = 'front ' . $front_id . ' ' . implode(',', array_map(function ($page) {
+        return $page->post_name;
+    }, $pages));
+    foreach ($pages as $page) {
+        $html = $page->post_content;
+        $orig = $html;
+        if ($page->post_name === 'cham-soc-me-be') {
+            $html = str_replace('<h3>10 ngày VIP</h3>', '<h3>10 ngày cơ bản</h3>', $html);
+            $html = str_replace('Gói mẹ 10 ngày VIP, 4.500.000đ', 'Gói mẹ 10 ngày cơ bản, 4.500.000đ', $html);
+            foreach ($lists as $heading => $list) {
+                $html = thanh_lan_replace_pack($html, $heading, $list);
+            }
+            if (preg_match('/<h2>Gói VIP<\/h2>\s*<div class="grid packs">\s*(<article class="panel">(?:(?!<\/article>).)*<h3>10 ngày cơ bản<\/h3>(?:(?!<\/article>).)*<\/article>)/s', $html, $found)) {
+                $article = $found[1];
+                $html = preg_replace('/<h2>Gói VIP<\/h2>\s*<div class="grid packs">\s*' . preg_quote($article, '/') . '/', '<h2>Gói VIP</h2><div class="grid packs">', $html, 1);
+                $html = preg_replace('/(<h2>Gói cơ bản<\/h2>\s*<p class="intro">.*?<\/p>\s*<div class="grid packs">)/s', '$1' . $article, $html, 1);
+            }
+            $notes = array(
+                'Nằm máy rung giảm eo, cam kết giảm từ 7 đến 15 cm 3 vòng bụng.',
+                'Nằm máy rung giảm eo, cam kết giảm từ 15 đến 30 cm 3 vòng bụng.',
+            );
+            $gift = 'Nhàu là sản phẩm tặng kèm, không quy đổi dưới bất kỳ hình thức nào.';
+            foreach ($notes as $note) {
+                $from = '<p class="pack-note">' . $note . '</p>';
+                $to = $from . '<p class="pack-note">' . $gift . '</p>';
+                if (strpos($html, $to) === false) {
+                    $html = str_replace($from, $to, $html);
+                }
+            }
+        }
+        if ($page->post_name === 'giam-eo' && strpos($html, '8.500.000đ') !== false) {
+            $block = '<h2>Trong liệu trình mẹ</h2><p class="intro">Định hình eo nằm trong gói mẹ 20 ngày và 30 ngày. Gói cơ bản dùng bài săn chắc bụng. Gói VIP dùng máy EMS và nằm máy rung.</p><div class="grid packs">'
+                . '<article class="panel"><h3>20 ngày cơ bản</h3><p class="price">7.900.000đ</p><p>Định hình săn chắc bụng 10 lần.</p></article>'
+                . '<article class="panel"><h3>30 ngày cơ bản</h3><p class="price">9.000.000đ</p><p>Định hình săn chắc bụng 15 lần.</p></article>'
+                . '<article class="panel"><h3>20 ngày VIP</h3><p class="price">8.700.000đ</p><p>Máy EMS 10 lần. Nằm máy rung giảm eo, cam kết giảm từ 7 đến 15 cm ở 3 vòng bụng.</p></article>'
+                . '<article class="panel"><h3>30 ngày VIP</h3><p class="price">11.250.000đ</p><p>Máy EMS 15 lần. Nằm máy rung giảm eo, cam kết giảm từ 15 đến 30 cm ở 3 vòng bụng.</p></article>'
+                . '</div><p style="margin-top:16px"><a class="btn" href="https://www.tolan.vn/cham-soc-me-be/">Xem đủ liệu trình mẹ</a></p>';
+            $html = preg_replace('/<h2>Bảng giá<\/h2>\s*<div class="grid three">.*?<\/div>\s*<p style="margin-top:16px"><button class="btn" type="button" data-book="Liệu trình giảm eo">Đặt lịch gói này<\/button><\/p>/s', $block, $html, 1);
+            $html = str_replace('Liệu trình giảm eo 10, 20 hoặc 30 ngày.', 'Định hình eo nằm trong liệu trình mẹ 20 ngày và 30 ngày.', $html);
+        }
+        if ($page->post_name === 'dich-vu') {
+            $html = str_replace(
+                'Cơ bản 20 ngày 7.900.000đ, 30 ngày 9.000.000đ. Gói 30 ngày được chọn nhiều nhất.',
+                'Cơ bản 10 ngày 4.500.000đ, 20 ngày 7.900.000đ, 30 ngày 9.000.000đ. VIP 20 ngày 8.700.000đ, 30 ngày 11.250.000đ.',
+                $html
+            );
+            $html = str_replace('800.000đ mỗi buổi.', 'Làm theo tình trạng trong liệu trình mẹ.', $html);
+            $html = str_replace(
+                '10 ngày 4.500.000đ. 20 ngày còn 8.500.000đ. 30 ngày còn 9.500.000đ.',
+                'Nằm trong gói mẹ 20 ngày và 30 ngày. VIP có máy EMS và nằm máy rung.',
+                $html
+            );
+            $html = str_replace(
+                'Gói cơ bản 20 ngày 7.900.000đ và 30 ngày 9.000.000đ nằm ở trang Chăm sóc mẹ sau sinh.',
+                'Cơ bản từ 4.500.000đ, VIP từ 8.700.000đ. Bé 15 ngày 2.600.000đ, 30 ngày 4.500.000đ.',
+                $html
+            );
+        }
+        if ($page->post_name === 'tam-be') {
+            $html = str_replace(
+                '<li>Massage vận động và kích thích hệ tiêu hóa</li><li>Tắm bé và vệ sinh chuyên sâu</li><li>Hơ lá trầu giữ ấm</li><li>Kích hoạt đa giác quan</li><li>Hỗ trợ khớp ngậm và hướng dẫn vỗ ợ hơi</li>',
+                '<li>Massage vận động, kích thích tiêu hóa và tuần hoàn cùng thiết bị trị liệu sóng ánh sáng Terahertz</li><li>Tắm bé và vệ sinh chuyên sâu mắt, mũi, tai, rốn và vùng nhạy cảm</li><li>Hơ lá trầu giữ ấm, bảo vệ hô hấp</li><li>Kích hoạt đa giác quan và tương tác não bộ sớm</li><li>Hỗ trợ chỉnh khớp ngậm và hướng dẫn vỗ ợ hơi đúng cách</li>',
+                $html
+            );
+            $html = str_replace(
+                'Mỗi buổi 45 phút tại nhà. Bé được massage, tắm, vệ sinh và hơ lá trầu nếu mẹ muốn dùng.',
+                'Mỗi buổi 45 phút tại nhà. 15 ngày là chăm sóc phục hồi, 30 ngày là chăm sóc chuyên sâu.',
+                $html
+            );
+        }
+        if ($page->post_name === 'thong-tac-tia-sua') {
+            $html = str_replace(
+                'Mỗi buổi 800.000đ. Kỹ thuật viên kiểm tra ngực, vệ sinh và massage điểm tắc.',
+                'Massage ngực và thông tuyến sữa làm theo tình trạng, trong buổi chăm mẹ 90 phút.',
+                $html
+            );
+            $html = str_replace('<p class="price">800.000đ / buổi</p>', '<p>Việc này nằm trong liệu trình mẹ 10, 20 và 30 ngày.</p><p><a class="btn" href="https://www.tolan.vn/cham-soc-me-be/">Xem bảng giá liệu trình mẹ</a></p>', $html);
+            $html = str_replace('Thông tắc tia sữa, 800.000đ/buổi', 'Thông tắc tia sữa trong liệu trình mẹ', $html);
+        }
+        $html = preg_replace('/<h3>Tắm bé sơ sinh<\/h3>\s*(?:<p>\s*)?<a class="btn"/', '<h3>Tắm bé sơ sinh</h3><p>15 ngày 2.600.000đ. 30 ngày 4.500.000đ. Mỗi buổi 45 phút.</p><p><a class="btn"', $html, 1);
+        $html = preg_replace('/<h3>Chăm sóc mẹ sau sinh<\/h3>\s*(?:<p>\s*)?<a class="btn"/', '<h3>Chăm sóc mẹ sau sinh</h3><p>Cơ bản từ 4.500.000đ. VIP từ 8.700.000đ. Mỗi buổi 90 phút.</p><p><a class="btn"', $html, 1);
+        $html = preg_replace('/<h3>Thông tắc tia sữa<\/h3>\s*(?:<p>\s*)?<a class="btn"/', '<h3>Thông tắc tia sữa</h3><p>Làm theo tình trạng trong liệu trình mẹ.</p><p><a class="btn"', $html, 1);
+        $html = preg_replace('/<h3>Liệu trình giảm eo<\/h3>\s*(?:<p>\s*)?<a class="btn"/', '<h3>Liệu trình giảm eo</h3><p>Nằm trong gói mẹ 20 ngày và 30 ngày.</p><p><a class="btn"', $html, 1);
+        $html = thanh_lan_shrink_html($html, $log);
+        if ($html !== $orig) {
+            wp_update_post(array('ID' => $page->ID, 'post_content' => $html));
+            $log[] = 'page ' . $page->post_name;
+        } else {
+            $log[] = 'same ' . $page->post_name;
+        }
+    }
+
+    update_option('thanh_lan_service_copy_v', '6', false);
+    update_option('thanh_lan_service_copy_log', implode("\n", $log), false);
+    do_action('litespeed_purge_all');
+    delete_transient('thanh_lan_service_copy_lock');
+}

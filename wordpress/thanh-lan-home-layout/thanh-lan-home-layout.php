@@ -17,7 +17,8 @@ function tl_src($file) {
 
 function tl_img($file, $alt, $class = '') {
     $class_attr = $class !== '' ? ' class="' . esc_attr($class) . '"' : '';
-    return '<img src="' . tl_src($file) . '" alt="' . esc_attr($alt) . '"' . $class_attr . ' />';
+    $lazy = $class === 'cover' ? '' : ' loading="lazy" decoding="async"';
+    return '<img src="' . tl_src($file) . '" alt="' . esc_attr($alt) . '"' . $class_attr . $lazy . ' />';
 }
 
 $home = 'https://www.tolan.vn/';
@@ -33,7 +34,12 @@ function tl_card($file, $alt, $title, $text, $url, $label) {
 
 function thanh_lan_home_layout_run() {
     global $home, $u;
-    if (get_option('thanh_lan_home_layout_v') === '3') {
+    if (get_option('thanh_lan_home_layout_v') === '4' || get_option('thanh_lan_service_copy_v')) {
+        return;
+    }
+    $mother_page = get_page_by_path('cham-soc-me-be');
+    if ($mother_page && strpos((string) $mother_page->post_content, 'pack-poster') !== false) {
+        update_option('thanh_lan_home_layout_v', '4', false);
         return;
     }
     if (get_transient('thanh_lan_home_layout_lock')) {
@@ -174,37 +180,79 @@ function thanh_lan_home_layout_run() {
         . '<div class="grid three shop-home">' . $product_cards . '</div></div></section>';
     $write('products ' . substr_count($product_cards, '<article'));
 
-    $service_card = static function ($file, $alt, $title) use ($u) {
+    $service_card = static function ($file, $alt, $title, $text) use ($u) {
         $href = add_query_arg('dichvu', $title, 'https://www.tolan.vn/tu-van/');
         return '<article class="card">' . tl_img($file, $alt)
-            . '<div class="pad"><h3>' . esc_html($title) . '</h3>'
+            . '<div class="pad"><h3>' . esc_html($title) . '</h3><p>' . esc_html($text) . '</p>'
             . '<a class="btn" href="' . esc_url($href) . '">Liên hệ tư vấn</a></div></article>';
     };
     $services = '<section class="section" style="background:#fff"><div class="wrap"><h2>Dịch vụ Tại Thanh Lan Spa</h2><div class="grid four service-home">'
-        . $service_card('tam-cho-be.jpg', 'Tắm bé sơ sinh', 'Tắm bé sơ sinh')
-        . $service_card('cham-me-tai-nha-1.jpg', 'Chăm sóc mẹ sau sinh', 'Chăm sóc mẹ sau sinh')
-        . $service_card('cham-me-tai-nha-2.jpg', 'Thông tắc tia sữa', 'Thông tắc tia sữa')
-        . $service_card('cham-me-tai-nha-3.jpg', 'Liệu trình giảm eo', 'Liệu trình giảm eo')
+        . $service_card('tam-cho-be.jpg', 'Tắm bé sơ sinh', 'Tắm bé sơ sinh', '15 ngày 2.600.000đ. 30 ngày 4.500.000đ. Mỗi buổi 45 phút.')
+        . $service_card('cham-me-tai-nha-1.jpg', 'Chăm sóc mẹ sau sinh', 'Chăm sóc mẹ sau sinh', 'Cơ bản từ 4.500.000đ. VIP từ 8.700.000đ. Mỗi buổi 90 phút.')
+        . $service_card('cham-me-tai-nha-2.jpg', 'Thông tắc tia sữa', 'Thông tắc tia sữa', 'Làm theo tình trạng trong liệu trình mẹ.')
+        . $service_card('cham-me-tai-nha-3.jpg', 'Liệu trình giảm eo', 'Liệu trình giảm eo', 'Nằm trong gói mẹ 20 ngày và 30 ngày.')
         . '</div></div></section>';
     $front_html = str_replace('http://www.tolan.vn', 'https://www.tolan.vn', $hero . $intro . $knowledge . $services . $products);
     wp_update_post(array('ID' => $front_id, 'post_content' => $front_html));
     $write('front ' . $front_id);
 
-    $me10 = '<ul class="clean"><li>Gội đầu thảo dược 2 lần</li><li>Chăm sóc da mặt 2 lần</li><li>Giảm bọng mắt 5 lần</li><li>Massage ngực, thông tuyến sữa theo tình trạng</li><li>Massage body 2 lần</li><li>Làm sáng nách 5 lần</li><li>Định hình săn chắc bụng 5 lần</li><li>Tẩy tế bào chết body 2 lần</li><li>Ủ trắng body 2 lần</li><li>Thoa rượu gừng, nghệ 7 lần</li><li>Xông thảo dược toàn thân 2 lần</li><li>Xông vùng kín 4 lần</li><li>Ngâm chân muối thảo dược 4 lần</li><li>Ủ ấm bằng chăn điện 7 lần</li><li>Tặng 1 chai cốt nhàu, không quy đổi</li></ul>';
-    $me20 = '<ul class="clean"><li>Gội đầu thảo dược 4 lần</li><li>Chăm sóc da mặt 4 lần</li><li>Giảm bọng mắt 10 lần</li><li>Massage ngực, thông tuyến sữa theo tình trạng</li><li>Massage body 5 lần</li><li>Làm sáng nách 10 lần</li><li>Định hình bằng máy EMS 10 lần</li><li>Tẩy tế bào chết body 4 lần</li><li>Ủ trắng body 4 lần</li><li>Thoa rượu gừng, nghệ 10 lần</li><li>Xông thảo dược toàn thân 4 lần</li><li>Xông vùng kín 15 lần</li><li>Ngâm chân muối thảo dược 10 lần</li><li>Ủ ấm bằng chăn điện 10 lần</li><li>Tặng 2 chai cốt nhàu, không quy đổi</li></ul>';
-    $me30 = '<ul class="clean"><li>Gội đầu thảo dược 5 lần</li><li>Chăm sóc da mặt 6 lần</li><li>Giảm bọng mắt 15 lần</li><li>Massage ngực, thông tuyến sữa theo tình trạng</li><li>Massage body 6 lần</li><li>Làm sáng nách 15 lần</li><li>Định hình bằng máy EMS 15 lần</li><li>Tẩy tế bào chết body 5 lần</li><li>Ủ trắng body 5 lần</li><li>Thoa rượu gừng, nghệ 20 lần</li><li>Xông thảo dược toàn thân 5 lần</li><li>Xông vùng kín 20 lần</li><li>Ngâm chân muối thảo dược 15 lần</li><li>Ủ ấm bằng chăn điện 20 lần</li><li>Tặng 3 chai cốt nhàu, không quy đổi</li></ul>';
+    $pack = static function ($items) {
+        return '<ul class="clean"><li>' . implode('</li><li>', $items) . '</li></ul>';
+    };
+    $body = 'Massage body kết hợp thiết bị trị liệu sóng ánh sáng, giảm cơn đau và khai thông kinh mạch';
+    $nhau = '<p class="pack-note">Nhàu là sản phẩm tặng kèm, không quy đổi dưới bất kỳ hình thức nào.</p>';
+    $cb10 = $pack(array(
+        'Gội đầu thảo dược 2 lần', 'Chăm sóc da mặt 2 lần', 'Giảm bọng mắt 5 lần',
+        'Massage ngực, thông tuyến sữa theo tình trạng', $body . ' 2 lần',
+        'Làm sáng nách 5 lần', 'Định hình săn chắc bụng 5 lần',
+        'Tẩy tế bào chết body 2 lần', 'Ủ trắng body 2 lần', 'Thoa rượu gừng, nghệ 7 lần',
+        'Xông thảo dược toàn thân 2 lần', 'Xông vùng kín 4 lần',
+        'Ngâm chân muối thảo dược 4 lần', 'Ủ ấm cơ thể bằng chăn điện 7 lần', 'Cốt nhàu 1 chai',
+    ));
+    $cb20 = $pack(array(
+        'Gội đầu thảo dược 4 lần', 'Chăm sóc da mặt 4 lần', 'Giảm bọng mắt 10 lần',
+        'Massage ngực, thông tuyến sữa theo tình trạng', $body . ' 5 lần',
+        'Làm sáng nách 10 lần', 'Định hình săn chắc bụng 10 lần',
+        'Tẩy tế bào chết body 4 lần', 'Ủ trắng body 4 lần', 'Thoa rượu gừng, nghệ 10 lần',
+        'Xông thảo dược toàn thân 4 lần', 'Xông vùng kín 15 lần',
+        'Ngâm chân muối thảo dược 10 lần', 'Ủ ấm cơ thể bằng chăn điện 10 lần', 'Cốt nhàu 2 chai',
+    ));
+    $cb30 = $pack(array(
+        'Gội đầu thảo dược 5 lần', 'Chăm sóc da mặt 6 lần', 'Giảm bọng mắt 15 lần',
+        'Massage ngực, thông tuyến sữa theo tình trạng', $body . ' 6 lần',
+        'Làm sáng nách 15 lần', 'Định hình săn chắc bụng 15 lần',
+        'Tẩy tế bào chết body 5 lần', 'Ủ trắng body 5 lần', 'Thoa rượu gừng, nghệ 20 lần',
+        'Xông thảo dược toàn thân 5 lần', 'Xông vùng kín 20 lần',
+        'Ngâm chân muối thảo dược 15 lần', 'Ủ ấm cơ thể bằng chăn điện 20 lần', 'Cốt nhàu 3 chai',
+    ));
+    $vip20 = $pack(array(
+        'Gội đầu thảo dược 4 lần', 'Chăm sóc da mặt 4 lần', 'Giảm bọng mắt 10 lần',
+        'Massage ngực, thông tuyến sữa theo tình trạng', $body . ' 5 lần',
+        'Làm sáng nách 10 lần', 'Định hình vóc dáng bằng máy EMS 10 lần',
+        'Tẩy tế bào chết body 4 lần', 'Ủ trắng body 4 lần', 'Thoa rượu gừng, nghệ 10 lần',
+        'Xông thảo dược toàn thân 4 lần', 'Xông vùng kín 15 lần',
+        'Ngâm chân muối thảo dược 10 lần', 'Ủ ấm cơ thể bằng chăn điện 10 lần', 'Cốt nhàu 2 chai',
+    ));
+    $vip30 = $pack(array(
+        'Gội đầu thảo dược 5 lần', 'Chăm sóc da mặt 6 lần', 'Giảm bọng mắt 15 lần',
+        'Massage ngực, thông tuyến sữa theo tình trạng', $body . ' 6 lần',
+        'Làm sáng nách 15 lần', 'Định hình vóc dáng bằng máy EMS 15 lần',
+        'Tẩy tế bào chết body 5 lần', 'Ủ trắng body 5 lần', 'Thoa rượu gừng, nghệ 20 lần',
+        'Xông thảo dược toàn thân 5 lần', 'Xông vùng kín 20 lần',
+        'Ngâm chân muối thảo dược 15 lần', 'Ủ ấm cơ thể bằng chăn điện 20 lần', 'Cốt nhàu 3 chai',
+    ));
 
     $pages = array(
         'dich-vu' => '<section class="section"><div class="wrap"><p class="crumbs"><a href="' . $home . '">Trang chủ</a> / Dịch Vụ</p><h2>Dịch vụ</h2><p class="intro">Chọn dịch vụ để đọc nội dung. Bảng giá nằm ở cuối mỗi trang.</p><div class="grid services">'
-            . tl_card('tam-cho-be.jpg', 'Tắm cho bé', 'Tắm bé sơ sinh', '15 ngày 2.600.000đ. 30 ngày 4.500.000đ.', $u('tam-be/'), 'Xem dịch vụ')
-            . tl_card('cham-me-tai-nha-1.jpg', 'Chăm sóc mẹ', 'Chăm sóc mẹ sau sinh', 'Cơ bản 20 ngày 7.900.000đ, 30 ngày 9.000.000đ. Gói 30 ngày được chọn nhiều nhất.', $u('cham-soc-me-be/'), 'Xem dịch vụ')
-            . tl_card('cham-me-tai-nha-1.jpg', 'Chăm mẹ', 'Thông tắc tia sữa', '800.000đ mỗi buổi.', $u('thong-tac-tia-sua/'), 'Xem dịch vụ')
-            . tl_card('cham-me-tai-nha-3.jpg', 'Xông', 'Liệu trình giảm eo', '10 ngày 4.500.000đ. 20 ngày còn 8.500.000đ. 30 ngày còn 9.500.000đ.', $u('giam-eo/'), 'Xem dịch vụ')
+            . tl_card('tam-cho-be.jpg', 'Tắm cho bé', 'Tắm bé sơ sinh', '15 ngày 2.600.000đ. 30 ngày 4.500.000đ. Mỗi buổi 45 phút.', $u('tam-be/'), 'Xem dịch vụ')
+            . tl_card('cham-me-tai-nha-1.jpg', 'Chăm sóc mẹ', 'Chăm sóc mẹ sau sinh', 'Cơ bản 10 ngày 4.500.000đ, 20 ngày 7.900.000đ, 30 ngày 9.000.000đ. VIP 20 ngày 8.700.000đ, 30 ngày 11.250.000đ.', $u('cham-soc-me-be/'), 'Xem dịch vụ')
+            . tl_card('cham-me-tai-nha-1.jpg', 'Chăm mẹ', 'Thông tắc tia sữa', 'Làm theo tình trạng trong liệu trình mẹ.', $u('thong-tac-tia-sua/'), 'Xem dịch vụ')
+            . tl_card('cham-me-tai-nha-3.jpg', 'Xông', 'Liệu trình giảm eo', 'Nằm trong gói mẹ 20 ngày và 30 ngày, có máy EMS ở gói VIP.', $u('giam-eo/'), 'Xem dịch vụ')
             . '</div></div></section>',
         'tam-be' => '<section class="page-hero"><div class="wrap split"><div><p class="crumbs"><a href="' . $home . '">Trang chủ</a> / <a href="' . $u('dich-vu/') . '">Dịch Vụ</a> / Tắm và massage bé</p>'
-            . '<p class="kicker">Dịch vụ cho bé</p><h1>Tắm và massage bé</h1><p class="lead">Mỗi buổi 45 phút tại nhà. Bé được massage, tắm, vệ sinh và hơ lá trầu nếu mẹ muốn dùng.</p>'
-            . '<p>Kỹ thuật viên xem da và rốn trước. Massage đi từ tay, chân, lưng rồi bụng. Tắm bằng nước ấm. Mắt, mũi, miệng và rốn được lau riêng, không ngâm rốn còn chưa rụng. Mẹ đứng cạnh để học cách đỡ đầu và quấn khăn.</p>'
-            . '<ul class="clean"><li>Massage vận động và kích thích hệ tiêu hóa</li><li>Tắm bé và vệ sinh chuyên sâu</li><li>Hơ lá trầu giữ ấm</li><li>Kích hoạt đa giác quan</li><li>Hỗ trợ khớp ngậm và hướng dẫn vỗ ợ hơi</li></ul></div>'
+            . '<p class="kicker">Dịch vụ cho bé</p><h1>Tắm và massage bé</h1><p class="lead">Mỗi buổi 45 phút tại nhà. Liệu trình 15 ngày chăm sóc phục hồi, 30 ngày chăm sóc chuyên sâu.</p>'
+            . '<p>Kỹ thuật viên xem da và rốn trước. Massage đi từ tay, chân, lưng rồi bụng, kết hợp sóng ánh sáng Terahertz. Tắm bằng nước ấm. Mắt, mũi, miệng và rốn được lau riêng, không ngâm rốn còn chưa rụng. Mẹ đứng cạnh để học cách đỡ đầu, quấn khăn và vỗ ợ hơi.</p>'
+            . '<ul class="clean"><li>Massage vận động, kích thích tiêu hóa và tuần hoàn cùng thiết bị trị liệu sóng ánh sáng Terahertz</li><li>Tắm bé và vệ sinh chuyên sâu mắt, mũi, tai, rốn và vùng nhạy cảm</li><li>Hơ lá trầu giữ ấm, bảo vệ hô hấp</li><li>Kích hoạt đa giác quan và tương tác não bộ sớm</li><li>Hỗ trợ chỉnh khớp ngậm và hướng dẫn vỗ ợ hơi đúng cách</li></ul></div>'
             . '<figure class="panel">' . tl_img('tam-cho-be.jpg', 'Tắm cho bé', 'cover') . '</figure></div>'
             . '<div class="wrap shots"><figure>' . tl_img('matxa-cho-be.jpg', 'Massage cho bé') . '<figcaption class="caption">Massage trong buổi chăm.</figcaption></figure>'
             . '<figure>' . tl_img('ho-la-trau-2.jpg', 'Hơ lá trầu') . '<figcaption class="caption">Hơ lá trầu giữ ấm.</figcaption></figure>'
@@ -217,13 +265,14 @@ function thanh_lan_home_layout_run() {
             . '<p class="kicker">Dịch vụ cho mẹ</p><h1>Chăm sóc mẹ sau sinh</h1><p class="lead">Kỹ thuật viên đến nhà, mỗi buổi 90 phút. Mẹ chọn gói cơ bản hoặc gói VIP.</p>'
             . '<p>Buổi đầu hỏi ngày sinh, sinh thường hay sinh mổ, và chỗ mẹ đang đau. Massage vai, lưng và chân. Bụng chỉ làm khi mẹ đã được cho phép, không đè lên vết mổ còn đau. Thông tuyến sữa làm theo tình trạng, trong cùng buổi.</p></div>'
             . '<figure class="panel">' . tl_img('cham-me-tai-nha-1.jpg', 'Chăm sóc mẹ tại nhà', 'cover') . '</figure></div>'
-            . '<div class="wrap" style="margin-top:28px"><h2>Gói cơ bản</h2><p class="intro">Mỗi buổi 90 phút. Gói 30 ngày là gói được chọn nhiều nhất.</p><div class="grid packs">'
-            . '<article class="panel pack-featured"><p class="pack-badge">Được chọn nhiều nhất</p><h3>30 ngày cơ bản</h3><p class="price">9.000.000đ</p><p>Chăm sóc phục hồi.</p>' . str_replace('Định hình săn chắc bụng 5 lần', 'Định hình săn chắc bụng: 5 lần', $me10) . '<p class="pack-note">Nhàu là sản phẩm tặng kèm, không quy đổi dưới bất kỳ hình thức nào.</p></article>'
-            . '<article class="panel"><h3>20 ngày cơ bản</h3><p class="price">7.900.000đ</p><p>Chăm sóc phục hồi.</p>' . str_replace('Định hình săn chắc bụng 5 lần', 'Định hình săn chắc bụng: 2 lần', $me10) . '<p class="pack-note">Nhàu là sản phẩm tặng kèm, không quy đổi dưới bất kỳ hình thức nào.</p></article></div>'
-            . '<h2>Gói VIP</h2><div class="grid packs">'
-            . '<article class="panel"><h3>10 ngày VIP</h3><p class="price">4.500.000đ</p><p>Chăm sóc phục hồi.</p></article>'
-            . '<article class="panel"><h3>20 ngày VIP</h3><p class="price">8.700.000đ</p><p>Chăm sóc chuyên sâu, có máy EMS và nằm máy rung giảm eo.</p>' . $me20 . '</article>'
-            . '<article class="panel"><h3>30 ngày VIP</h3><p class="price">11.250.000đ</p><p>Chăm sóc toàn diện, có máy EMS và nằm máy rung giảm eo.</p>' . $me30 . '</article></div></div></section>',
+            . '<div class="wrap" style="margin-top:28px"><h2>Gói cơ bản</h2><p class="intro">Chăm sóc phục hồi. Mỗi buổi 90 phút.</p><div class="grid packs">'
+            . '<article class="panel"><h3>10 ngày cơ bản</h3><p class="price">4.500.000đ</p><p>Chăm sóc phục hồi.</p>' . $cb10 . $nhau . '</article>'
+            . '<article class="panel"><h3>20 ngày cơ bản</h3><p class="price">7.900.000đ</p><p>Chăm sóc phục hồi.</p>' . $cb20 . $nhau . '</article>'
+            . '<article class="panel pack-featured"><p class="pack-badge">Được chọn nhiều nhất</p><h3>30 ngày cơ bản</h3><p class="price">9.000.000đ</p><p>Chăm sóc phục hồi.</p>' . $cb30 . $nhau . '</article></div>'
+            . '<h2>Gói VIP</h2><p class="intro">Có máy EMS và nằm máy rung giảm eo.</p><div class="grid packs">'
+            . '<article class="panel"><h3>20 ngày VIP</h3><p class="price">8.700.000đ</p><p>Chăm sóc chuyên sâu.</p>' . $vip20 . '<p class="pack-note">Nằm máy rung giảm eo, cam kết giảm từ 7 đến 15 cm ở 3 vòng bụng.</p>' . $nhau . '</article>'
+            . '<article class="panel"><h3>30 ngày VIP</h3><p class="price">11.250.000đ</p><p>Chăm sóc toàn diện.</p>' . $vip30 . '<p class="pack-note">Nằm máy rung giảm eo, cam kết giảm từ 15 đến 30 cm ở 3 vòng bụng.</p>' . $nhau . '</article></div>'
+            . '<p style="margin-top:16px"><button class="btn" type="button" data-book="Liệu trình mẹ cơ bản hoặc VIP">Đặt lịch gói này</button></p></div></section>',
         'o-cu-tai-nha' => '<section class="page-hero"><div class="wrap split"><div><p class="crumbs"><a href="' . $home . '">Trang chủ</a> / <a href="' . $u('dich-vu/') . '">Dịch Vụ</a> / Combo mẹ và bé</p>'
             . '<p class="kicker">Dịch vụ cho mẹ</p><h1>Combo mẹ và bé</h1><p class="lead">Một lịch đến nhà: mẹ 90 phút, bé 45 phút. Thanh Lan làm phần chăm sóc, rồi để mẹ tự làm tiếp những việc nhẹ.</p>'
             . '<p>Bé được massage, tắm, hơ lá trầu, hỗ trợ ti và vỗ ợ. Mẹ được gội, đắp mặt, massage, quấn muối, xông và ngâm chân theo số lần của gói.</p></div>'
@@ -238,15 +287,20 @@ function thanh_lan_home_layout_run() {
             . '<button class="btn" type="button" data-book="Chăm sóc bầu tại nhà">Đặt lịch dịch vụ này</button></div>'
             . '<figure class="panel">' . tl_img('doi-ngu-6.jpg', 'Đội ngũ Thanh Lan', 'cover') . '</figure></div></section>',
         'thong-tac-tia-sua' => '<section class="page-hero"><div class="wrap split"><div><p class="crumbs"><a href="' . $home . '">Trang chủ</a> / <a href="' . $u('dich-vu/') . '">Dịch Vụ</a> / Thông tắc tia sữa</p>'
-            . '<p class="kicker">Dịch vụ cho mẹ</p><h1>Thông tắc tia sữa</h1><p class="lead">Mỗi buổi 800.000đ. Kỹ thuật viên kiểm tra ngực, vệ sinh và massage điểm tắc.</p>'
+            . '<p class="kicker">Dịch vụ cho mẹ</p><h1>Thông tắc tia sữa</h1><p class="lead">Massage ngực và thông tuyến sữa làm theo tình trạng, trong buổi chăm mẹ 90 phút.</p>'
             . '<p>Mẹ cho bú hoặc hút bên đang căng trước. Kỹ thuật viên hỏi bên nào cứng, có sốt hay không, và dừng nếu mẹ đau quá mức chịu được. Sốt, vết đỏ lan hoặc ngực vẫn cứng sau nhiều giờ thì mẹ cần gặp bác sĩ.</p></div>'
             . '<figure class="panel">' . tl_img('cham-me-tai-nha-1.jpg', 'Chăm sóc mẹ tại nhà', 'cover') . '</figure></div>'
-            . '<div class="wrap" style="margin-top:28px"><h2>Bảng giá</h2><p class="price">800.000đ / buổi</p><ul class="clean"><li>Kiểm tra ngực</li><li>Vệ sinh bầu ngực</li><li>Vệ sinh đầu ti bằng khăn ấm</li><li>Làm ấm bầu ngực bằng máy trị liệu sóng ánh sáng Terahertz</li><li>Massage bầu ngực, tìm điểm tắc, dây tan điểm tắc</li><li>Kết hợp máy hút sữa nếu có</li></ul></div></section>',
+            . '<div class="wrap" style="margin-top:28px"><h2>Quy trình trong buổi chăm mẹ</h2><ul class="clean"><li>Kiểm tra ngực</li><li>Vệ sinh bầu ngực</li><li>Vệ sinh đầu ti bằng khăn ấm</li><li>Làm ấm bầu ngực bằng máy trị liệu sóng ánh sáng</li><li>Massage bầu ngực, tìm điểm tắc, dây tan điểm tắc</li><li>Kết hợp máy hút sữa nếu có</li></ul><p>Việc này nằm trong liệu trình mẹ 10, 20 và 30 ngày, làm theo tình trạng.</p><p><a class="btn" href="' . $u('cham-soc-me-be/') . '">Xem bảng giá liệu trình mẹ</a></p></div></section>',
         'giam-eo' => '<section class="page-hero"><div class="wrap split"><div><p class="crumbs"><a href="' . $home . '">Trang chủ</a> / <a href="' . $u('dich-vu/') . '">Dịch Vụ</a> / Giảm eo sau sinh</p>'
-            . '<p class="kicker">Dịch vụ cho mẹ</p><h1>Giảm eo sau sinh</h1><p class="lead">Liệu trình giảm eo 10, 20 hoặc 30 ngày.</p>'
+            . '<p class="kicker">Dịch vụ cho mẹ</p><h1>Giảm eo sau sinh</h1><p class="lead">Định hình eo nằm trong liệu trình mẹ 20 ngày và 30 ngày. Gói cơ bản dùng bài săn chắc bụng. Gói VIP dùng máy EMS và nằm máy rung.</p>'
             . '<p>Mẹ bắt đầu khi vết mổ đã liền và đi lại thoải mái. Sinh mổ chưa được dùng ngay, cần có sự theo dõi và tư vấn của kỹ thuật viên.</p></div>'
             . '<figure class="panel">' . tl_img('cham-me-tai-nha-3.jpg', 'Phục hồi sau sinh tại nhà', 'cover') . '</figure></div>'
-            . '<div class="wrap" style="margin-top:28px"><h2>Bảng giá</h2><div class="grid three"><article class="panel"><h3>10 ngày</h3><p class="price">4.500.000đ</p></article><article class="panel"><h3>20 ngày</h3><p class="price"><span class="price-old">9.500.000đ</span>8.500.000đ</p></article><article class="panel"><h3>30 ngày</h3><p class="price"><span class="price-old">13.500.000đ</span>9.500.000đ</p></article></div></div></section>',
+            . '<div class="wrap" style="margin-top:28px"><h2>Số lần trong liệu trình mẹ</h2><div class="grid packs">'
+            . '<article class="panel"><h3>20 ngày cơ bản</h3><p class="price">7.900.000đ</p><p>Định hình săn chắc bụng 10 lần.</p></article>'
+            . '<article class="panel"><h3>30 ngày cơ bản</h3><p class="price">9.000.000đ</p><p>Định hình săn chắc bụng 15 lần.</p></article>'
+            . '<article class="panel"><h3>20 ngày VIP</h3><p class="price">8.700.000đ</p><p>Máy EMS 10 lần. Nằm máy rung giảm eo, cam kết giảm từ 7 đến 15 cm ở 3 vòng bụng.</p></article>'
+            . '<article class="panel"><h3>30 ngày VIP</h3><p class="price">11.250.000đ</p><p>Máy EMS 15 lần. Nằm máy rung giảm eo, cam kết giảm từ 15 đến 30 cm ở 3 vòng bụng.</p></article></div>'
+            . '<p style="margin-top:16px"><a class="btn" href="' . $u('cham-soc-me-be/') . '">Xem đủ liệu trình mẹ</a></p></div></section>',
     );
 
     foreach ($pages as $slug => $content) {
@@ -271,15 +325,7 @@ function thanh_lan_home_layout_run() {
         file_put_contents($css_path, $css);
         $write('css footer');
     }
-    $functions_path = get_stylesheet_directory() . '/functions.php';
-    if (is_readable($functions_path) && is_writable($functions_path)) {
-        $functions = file_get_contents($functions_path);
-        $functions = str_replace("array('thanh-lan-fonts'), '1.4.0'", "array('thanh-lan-fonts'), '1.5.0'", $functions);
-        file_put_contents($functions_path, $functions);
-        $write('css version');
-    }
-
     do_action('litespeed_purge_all');
     $write('done');
-    update_option('thanh_lan_home_layout_v', '3', false);
+    update_option('thanh_lan_home_layout_v', '4', false);
 }
