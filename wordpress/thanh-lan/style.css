@@ -190,10 +190,43 @@ Text Domain: thanh-lan
 .woocommerce table.shop_table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 16px; }
 .woocommerce table.shop_table th,
 .woocommerce table.shop_table td { padding: 12px; border-bottom: 1px solid var(--line); text-align: left; }
+.woocommerce-checkout #customer_details.col2-set {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  width: 100%;
+  float: none;
+}
+.woocommerce-checkout #customer_details .col-1,
+.woocommerce-checkout #customer_details .col-2 {
+  float: none;
+  width: 100%;
+  background: #fff;
+  border-radius: 16px;
+  padding: 8px 18px 10px;
+  box-shadow: var(--shadow);
+}
+.woocommerce-checkout .woocommerce-shipping-fields,
+.woocommerce-checkout .form-row.thanh-lan-hide { display: none !important; }
+.woocommerce-checkout #customer_details h3 {
+  font-family: "Be Vietnam Pro", sans-serif;
+  font-size: 1.25rem;
+  margin: 12px 0;
+}
 .woocommerce-checkout .form-row { margin: 0 0 12px; }
+.woocommerce-checkout .form-row-first,
+.woocommerce-checkout .form-row-last { width: 48%; }
+.woocommerce-checkout .form-row-first { float: left; clear: left; }
+.woocommerce-checkout .form-row-last { float: right; }
+.woocommerce-checkout .form-row-wide { clear: both; width: 100%; }
 .woocommerce-checkout .form-row input,
 .woocommerce-checkout .form-row select,
 .woocommerce-checkout .form-row textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.woocommerce-checkout .select2-container { width: 100% !important; }
+@media (max-width: 680px) {
+  .woocommerce-checkout .form-row-first,
+  .woocommerce-checkout .form-row-last { width: 100%; float: none; }
+}
 .woocommerce div.product .product-quote {
   text-align: center;
   margin: 4px 0 18px;

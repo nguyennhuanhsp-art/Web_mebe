@@ -19,7 +19,7 @@ add_action('wp_enqueue_scripts', function () {
         null
     );
     wp_enqueue_style('thanh-lan-site', get_template_directory_uri() . '/assets/site.css', array('thanh-lan-fonts'), '1.9.5');
-    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.4.3');
+    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.4.6');
     wp_enqueue_script('thanh-lan-site', get_template_directory_uri() . '/assets/site.js', array(), '1.8.1', true);
     wp_localize_script('thanh-lan-site', 'thanhLanLead', array(
         'ajax' => admin_url('admin-ajax.php'),
@@ -188,6 +188,67 @@ add_filter('woocommerce_cart_shipping_packages', function ($packages) {
     }
     return $packages;
 });
+add_filter('woocommerce_cart_needs_shipping_address', '__return_false');
+add_filter('woocommerce_get_country_locale_default', function ($locale) {
+    $locale['phone'] = array(
+        'label' => 'Số điện thoại',
+        'placeholder' => 'Số điện thoại',
+        'required' => false,
+        'priority' => 20,
+    );
+    return $locale;
+});
+add_filter('woocommerce_get_country_locale', function ($locale) {
+    $locale['VN']['address_1'] = array(
+        'label' => 'Địa chỉ',
+        'placeholder' => 'Số nhà, tên đường',
+        'required' => true,
+        'priority' => 70,
+    );
+    $locale['VN']['address_2'] = array(
+        'label' => 'Địa chỉ thêm',
+        'placeholder' => 'Ấp, tòa nhà, nếu có',
+        'required' => false,
+        'hidden' => false,
+        'priority' => 80,
+    );
+    $locale['VN']['state'] = array('required' => false, 'hidden' => true);
+    $locale['VN']['postcode'] = array('required' => false, 'hidden' => true);
+    $locale['VN']['city'] = array('required' => false, 'hidden' => true);
+    return $locale;
+});
+add_filter('woocommerce_checkout_fields', function ($fields) {
+    if (isset($fields['billing']['billing_country'])) {
+        $fields['billing']['billing_country']['required'] = false;
+        $fields['billing']['billing_country']['class'] = array('thanh-lan-hide');
+        $fields['billing']['billing_country']['default'] = 'VN';
+    }
+    if (isset($fields['billing']['billing_state'])) {
+        $fields['billing']['billing_state']['required'] = false;
+        $fields['billing']['billing_state']['class'] = array('thanh-lan-hide');
+    }
+    $rows = array(
+        'billing_first_name' => array('label' => 'Tên', 'placeholder' => 'Tên người nhận', 'priority' => 10, 'class' => array('form-row-first')),
+        'billing_phone' => array('label' => 'Số điện thoại', 'placeholder' => 'Số điện thoại', 'priority' => 20, 'class' => array('form-row-last'), 'required' => false),
+        'billing_email' => array('label' => 'Email', 'placeholder' => 'email@gmail.com', 'priority' => 30, 'class' => array('form-row-wide')),
+        'billing_svw_province' => array('priority' => 40, 'class' => array('form-row-first')),
+        'billing_svw_district' => array('priority' => 50, 'class' => array('form-row-last')),
+        'billing_svw_ward' => array('priority' => 60, 'class' => array('form-row-wide')),
+        'billing_address_1' => array('label' => 'Địa chỉ', 'placeholder' => 'Số nhà, tên đường', 'priority' => 70, 'class' => array('form-row-wide')),
+        'billing_address_2' => array('label' => 'Địa chỉ thêm', 'placeholder' => 'Ấp, tòa nhà, nếu có', 'priority' => 80, 'class' => array('form-row-wide'), 'required' => false),
+    );
+    foreach ($rows as $key => $conf) {
+        if (!isset($fields['billing'][$key])) {
+            continue;
+        }
+        $fields['billing'][$key] = array_merge($fields['billing'][$key], $conf);
+    }
+    if (isset($fields['order']['order_comments'])) {
+        $fields['order']['order_comments']['label'] = 'Ghi chú đơn hàng';
+        $fields['order']['order_comments']['placeholder'] = 'Ghi chú giao hàng, nếu có';
+    }
+    return $fields;
+}, 110);
 add_filter('woocommerce_package_rates', function ($rates, $package) {
     $payment = isset($package['thanh_lan_payment']) ? $package['thanh_lan_payment'] : '';
     if ($payment === '' && function_exists('WC') && WC()->session) {
@@ -230,6 +291,13 @@ add_filter('gettext', function ($translated, $text, $domain) {
         'Read more' => 'Xem sản phẩm',
         'Continue shopping' => 'Tiếp tục mua',
         '&ldquo;%s&rdquo; has been added to your cart.' => 'Đã thêm “%s” vào giỏ hàng.',
+        'Billing details' => 'Thông tin nhận hàng',
+        'Additional information' => 'Ghi chú',
+        'Your order' => 'Đơn hàng',
+        'Have a coupon?' => 'Có mã giảm giá?',
+        'Click here to enter your code' => 'Bấm để nhập mã',
+        'Order notes' => 'Ghi chú đơn hàng',
+        'Notes about your order, e.g. special notes for delivery.' => 'Ghi chú giao hàng, nếu có',
     );
     if (isset($shop_words[$text])) {
         return $shop_words[$text];
