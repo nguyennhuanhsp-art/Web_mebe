@@ -133,6 +133,83 @@ add_filter('woocommerce_related_products', function ($related, $product_id) {
     ));
     return $ids ? $ids : $related;
 }, 10, 2);
+
+if (class_exists('SVW_Shipping_Method_Ghn')) {
+    class Thanh_Lan_Zone_GHN extends SVW_Shipping_Method_Ghn {
+        public function __construct($instance_id = 0) {
+            parent::__construct();
+            $this->enabled = $this->get_option('enabled');
+            $this->title = $this->get_option('title');
+            $this->sender_province = $this->get_option('sender_province');
+            $this->sender_district = $this->get_option('sender_district');
+            $this->sender_ward = $this->get_option('sender_ward');
+            $this->sender_token = $this->get_option('sender_token');
+            $this->instance_id = absint($instance_id);
+            $this->supports[] = 'shipping-zones';
+        }
+    }
+}
+if (class_exists('SVW_Shipping_Method_Ghtk')) {
+    class Thanh_Lan_Zone_GHTK extends SVW_Shipping_Method_Ghtk {
+        public function __construct($instance_id = 0) {
+            parent::__construct();
+            $this->enabled = $this->get_option('enabled');
+            $this->title = $this->get_option('title');
+            $this->sender_province = $this->get_option('sender_province');
+            $this->sender_district = $this->get_option('sender_district');
+            $this->sender_ward = $this->get_option('sender_ward');
+            $this->sender_token = $this->get_option('sender_token');
+            $this->instance_id = absint($instance_id);
+            $this->supports[] = 'shipping-zones';
+        }
+    }
+}
+add_filter('woocommerce_shipping_methods', function ($methods) {
+    if (isset($methods['svw_ghn']) && class_exists('Thanh_Lan_Zone_GHN')) {
+        $methods['svw_ghn'] = 'Thanh_Lan_Zone_GHN';
+    }
+    if (isset($methods['svw_ghtk']) && class_exists('Thanh_Lan_Zone_GHTK')) {
+        $methods['svw_ghtk'] = 'Thanh_Lan_Zone_GHTK';
+    }
+    return $methods;
+}, 20);
+add_filter('woocommerce_product_get_weight', 'thanh_lan_default_weight', 10, 2);
+add_filter('woocommerce_product_variation_get_weight', 'thanh_lan_default_weight', 10, 2);
+function thanh_lan_default_weight($weight, $product) {
+    if ($weight === '' || $weight === null || (float) $weight <= 0) {
+        return '0.3';
+    }
+    return $weight;
+}
+add_filter('woocommerce_cart_shipping_packages', function ($packages) {
+    $payment = (function_exists('WC') && WC()->session) ? (string) WC()->session->get('chosen_payment_method') : '';
+    foreach ($packages as $index => $package) {
+        $packages[$index]['thanh_lan_payment'] = $payment;
+    }
+    return $packages;
+});
+add_filter('woocommerce_package_rates', function ($rates, $package) {
+    $payment = isset($package['thanh_lan_payment']) ? $package['thanh_lan_payment'] : '';
+    if ($payment === '' && function_exists('WC') && WC()->session) {
+        $payment = (string) WC()->session->get('chosen_payment_method');
+    }
+    $prepaid = ($payment === 'bacs');
+    foreach ($rates as $rate_id => $rate) {
+        $method = $rate->get_method_id();
+        $carrier = in_array($method, array('svw_shipping_ghn', 'svw_ghn', 'svw_shipping_ghtk', 'svw_ghtk'), true);
+        if ($method === 'flat_rate') {
+            unset($rates[$rate_id]);
+            continue;
+        }
+        if ($prepaid && $carrier) {
+            unset($rates[$rate_id]);
+        }
+        if (!$prepaid && $method === 'free_shipping') {
+            unset($rates[$rate_id]);
+        }
+    }
+    return $rates;
+}, 100, 2);
 add_filter('gettext', function ($translated, $text, $domain) {
     if ($domain !== 'woocommerce') {
         return $translated;
