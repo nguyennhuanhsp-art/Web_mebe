@@ -18,13 +18,30 @@ add_action('wp_enqueue_scripts', function () {
         array(),
         null
     );
-    wp_enqueue_style('thanh-lan-site', get_template_directory_uri() . '/assets/site.css', array('thanh-lan-fonts'), '1.9.4');
+    wp_enqueue_style('thanh-lan-site', get_template_directory_uri() . '/assets/site.css', array('thanh-lan-fonts'), '1.9.5');
     wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.4.1');
-    wp_enqueue_script('thanh-lan-site', get_template_directory_uri() . '/assets/site.js', array(), '1.7.9', true);
+    wp_enqueue_script('thanh-lan-site', get_template_directory_uri() . '/assets/site.js', array(), '1.8.0', true);
     wp_localize_script('thanh-lan-site', 'thanhLanLead', array(
         'ajax' => admin_url('admin-ajax.php'),
         'nonce' => wp_create_nonce('thanh_lan_lead'),
     ));
+});
+
+function thanh_lan_header_cart() {
+    $count = 0;
+    if (function_exists('WC') && WC()->cart) {
+        $count = WC()->cart->get_cart_contents_count();
+    }
+    $url = function_exists('wc_get_cart_url') ? wc_get_cart_url() : home_url('/cart/');
+    echo '<a class="header-cart" href="' . esc_url($url) . '" aria-label="Giỏ hàng">';
+    echo '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M6 6h15l-1.6 9H8z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="20" r="1.4" fill="currentColor" stroke="none"/></svg>';
+    echo '<span class="count">' . esc_html((string) $count) . '</span></a>';
+}
+add_filter('woocommerce_add_to_cart_fragments', function ($fragments) {
+    ob_start();
+    thanh_lan_header_cart();
+    $fragments['a.header-cart'] = ob_get_clean();
+    return $fragments;
 });
 
 add_filter('woocommerce_enqueue_styles', function ($styles) {

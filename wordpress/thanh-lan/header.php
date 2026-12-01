@@ -32,7 +32,7 @@ $topic = function ($slug) {
 </head>
 <body <?php body_class(); ?>>
 <?php wp_body_open(); ?>
-  <div class="topbar"><div class="wrap"><span>CÔNG TY TNHH TM&amp;DV THANH LAN</span><span>Ms Tô Lan · <a href="tel:0975399319">0975.399.319</a></span></div></div>
+  <div class="topbar"><div class="wrap"><span>CÔNG TY TNHH TM&amp;DV THANH LAN</span><span class="topbar-side"><span>Ms Tô Lan · <a href="tel:0975399319">0975.399.319</a></span><?php if (function_exists('thanh_lan_header_cart')) { thanh_lan_header_cart(); } ?></span></div></div>
   <header class="site">
     <div class="wrap nav-row">
       <a class="brand" href="<?php echo esc_url(home_url('/')); ?>"><img src="<?php echo esc_url(get_template_directory_uri() . '/assets/logo-thanh-lan.jpg'); ?>" alt="Logo Thanh Lan Spa" /><div><strong>Thanh Lan Spa</strong><span>Mẹ và bé, trước và sau sinh</span></div></a>
@@ -69,7 +69,6 @@ $topic = function ($slug) {
             <li><a href="<?php echo esc_url($topic('dau-an-thanh-lan')); ?>">Dấu ấn Thanh Lan</a></li>
           </ul>
         </li>
-        <li><a href="<?php echo esc_url(function_exists('wc_get_cart_url') ? wc_get_cart_url() : home_url('/gio-hang/')); ?>">Giỏ hàng</a></li>
         <li><a href="<?php echo esc_url(home_url('/tu-van/')); ?>">Nhận tư vấn</a></li>
       </ul>
       <form class="search" action="<?php echo esc_url(home_url('/')); ?>" method="get"><input name="s" type="search" placeholder="Tìm trang" aria-label="Tìm kiếm" value="<?php echo esc_attr(get_search_query()); ?>" /><button type="submit">Tìm</button></form>

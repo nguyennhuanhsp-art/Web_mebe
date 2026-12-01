@@ -304,6 +304,8 @@ if (resultBox) {
     "Subtotal": "Tạm tính",
     "FREE": "Miễn phí",
     "Free": "Miễn phí",
+    "Delivery": "Giao hàng",
+    "Shipment": "Giao hàng",
     "Total": "Tổng",
     "PRODUCT": "Sản phẩm",
     "DETAILS": "Chi tiết",

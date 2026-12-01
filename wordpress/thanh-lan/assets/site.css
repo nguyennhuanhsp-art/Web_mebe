@@ -32,8 +32,22 @@ p { margin: 0 0 12px; }
   color: #fff;
   font-size: 0.84rem;
 }
-.topbar .wrap { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; flex-wrap: wrap; }
+.topbar .wrap { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; flex-wrap: wrap; }
 .topbar a { color: #fff; font-weight: 600; }
+.topbar-side { display: inline-flex; align-items: center; gap: 14px; }
+.header-cart { display: inline-flex; align-items: center; gap: 6px; color: #fff; }
+.header-cart svg { width: 22px; height: 22px; display: block; }
+.header-cart .count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--pink);
+  color: #fff;
+  font-size: 0.72rem;
+  line-height: 18px;
+  text-align: center;
+}
 
 header.site {
   position: sticky;
