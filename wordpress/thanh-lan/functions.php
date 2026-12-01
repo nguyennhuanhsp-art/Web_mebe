@@ -19,7 +19,7 @@ add_action('wp_enqueue_scripts', function () {
         null
     );
     wp_enqueue_style('thanh-lan-site', get_template_directory_uri() . '/assets/site.css', array('thanh-lan-fonts'), '1.9.4');
-    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.3.9');
+    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.4.1');
     wp_enqueue_script('thanh-lan-site', get_template_directory_uri() . '/assets/site.js', array(), '1.7.9', true);
     wp_localize_script('thanh-lan-site', 'thanhLanLead', array(
         'ajax' => admin_url('admin-ajax.php'),
@@ -141,19 +141,7 @@ function thanh_lan_is_tram($product) {
 }
 
 
-function thanh_lan_product_slider() {
-    global $product;
-    if (!thanh_lan_is_tram($product)) {
-        woocommerce_show_product_images();
-        return;
-    }
-    $slides = array(
-        array('image', 325, 'Chai tinh dầu tràm Bảo Ngọc 50 ml'),
-        array('image', 323, 'Hộp tinh dầu tràm Bảo Ngọc 50 ml'),
-        array('image', 326, 'Chai tinh dầu tràm Bảo Ngọc đặt trên đá giữa lá tràm'),
-        array('image', 327, 'Chai tinh dầu tràm Bảo Ngọc đặt trên đá cạnh suối'),
-        array('video', 324, 'Video tinh dầu tràm Bảo Ngọc'),
-    );
+function thanh_lan_render_slider($slides) {
     echo '<div class="images product-slider" data-product-slider>';
     echo '<div class="product-slides">';
     foreach ($slides as $slide) {
@@ -177,6 +165,47 @@ function thanh_lan_product_slider() {
         echo '<button type="button" aria-label="Xem ảnh ' . ($index + 1) . '"></button>';
     }
     echo '</div></div>';
+}
+
+function thanh_lan_product_slider() {
+    global $product;
+    if (!$product) {
+        return;
+    }
+    if (thanh_lan_is_tram($product)) {
+        thanh_lan_render_slider(array(
+            array('image', 325, 'Chai tinh dầu tràm Bảo Ngọc 50 ml'),
+            array('image', 323, 'Hộp tinh dầu tràm Bảo Ngọc 50 ml'),
+            array('image', 326, 'Chai tinh dầu tràm Bảo Ngọc đặt trên đá giữa lá tràm'),
+            array('image', 327, 'Chai tinh dầu tràm Bảo Ngọc đặt trên đá cạnh suối'),
+            array('video', 324, 'Video tinh dầu tràm Bảo Ngọc'),
+        ));
+        return;
+    }
+    $ids = array();
+    $thumb = (int) $product->get_image_id();
+    if ($thumb) {
+        $ids[] = $thumb;
+    }
+    foreach ($product->get_gallery_image_ids() as $id) {
+        $id = (int) $id;
+        if ($id && !in_array($id, $ids, true)) {
+            $ids[] = $id;
+        }
+    }
+    if (count($ids) < 2) {
+        woocommerce_show_product_images();
+        return;
+    }
+    $slides = array();
+    foreach ($ids as $id) {
+        $alt = get_post_meta($id, '_wp_attachment_image_alt', true);
+        if ($alt === '') {
+            $alt = $product->get_name();
+        }
+        $slides[] = array('image', $id, $alt);
+    }
+    thanh_lan_render_slider($slides);
 }
 remove_action('woocommerce_before_single_product_summary', 'woocommerce_show_product_images', 20);
 add_action('woocommerce_before_single_product_summary', 'thanh_lan_product_slider', 20);
