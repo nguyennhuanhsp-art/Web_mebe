@@ -704,6 +704,19 @@ add_filter('gettext', function ($translated, $text, $domain) {
     return $translated;
 }, 10, 3);
 
+add_action('admin_footer', function () {
+    $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+    if (!$screen || $screen->id !== 'shop_order' || empty($_GET['post'])) {
+        return;
+    }
+    $order = wc_get_order(absint($_GET['post']));
+    if (!$order || $order->get_payment_method() !== 'cod') {
+        return;
+    }
+    $total = (int) round((float) $order->get_total());
+    echo '<script>document.querySelectorAll(".svw-submit-order-shipping-ghtk,.svw-submit-order-shipping-ghn").forEach(function(button){button.setAttribute("data-pick_money","' . esc_js((string) $total) . '");});document.querySelectorAll("label").forEach(function(label){if(label.textContent.indexOf("Thu Hộ")===-1)return;var cell=label.closest(".svw-col-7");if(cell&&cell.nextElementSibling){cell.nextElementSibling.textContent="' . esc_js((string) $total) . ' VNĐ";}});</script>';
+});
+
 remove_action('woocommerce_before_shop_loop', 'woocommerce_result_count', 20);
 remove_action('woocommerce_before_shop_loop', 'woocommerce_catalog_ordering', 30);
 
