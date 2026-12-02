@@ -19,7 +19,7 @@ add_action('wp_enqueue_scripts', function () {
         null
     );
     wp_enqueue_style('thanh-lan-site', get_template_directory_uri() . '/assets/site.css', array('thanh-lan-fonts'), '1.9.5');
-    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.4.9');
+    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.5.0');
     wp_enqueue_script('thanh-lan-site', get_template_directory_uri() . '/assets/site.js', array(), '1.8.2', true);
     wp_localize_script('thanh-lan-site', 'thanhLanLead', array(
         'ajax' => admin_url('admin-ajax.php'),
@@ -449,7 +449,6 @@ add_filter('woocommerce_package_rates', function ($rates, $package) {
         $payment = (string) WC()->session->get('chosen_payment_method');
     }
     $prepaid = ($payment === 'bacs');
-    $carriers = array();
     foreach ($rates as $rate_id => $rate) {
         $method = $rate->get_method_id();
         $is_carrier = in_array($method, array('svw_shipping_ghn', 'svw_ghn', 'svw_shipping_ghtk', 'svw_ghtk'), true);
@@ -461,17 +460,6 @@ add_filter('woocommerce_package_rates', function ($rates, $package) {
         }
         if (!$is_carrier) {
             unset($rates[$rate_id]);
-            continue;
-        }
-        $carriers[$rate_id] = (float) $rate->get_cost();
-    }
-    if (!$prepaid && $carriers) {
-        asort($carriers);
-        $keep = array_key_first($carriers);
-        foreach ($rates as $rate_id => $rate) {
-            if ($rate_id !== $keep) {
-                unset($rates[$rate_id]);
-            }
         }
     }
     if (!$prepaid && !$rates) {
@@ -486,7 +474,13 @@ add_filter('woocommerce_package_rates', function ($rates, $package) {
     }
     return $rates;
 }, 100, 2);
+add_filter('woocommerce_shipping_package_name', function () {
+    return 'Đơn vị giao hàng';
+});
 add_filter('woocommerce_shipping_chosen_method', function ($chosen, $rates) {
+    if ($chosen && isset($rates[$chosen])) {
+        return $chosen;
+    }
     $ids = array_keys($rates);
     return $ids ? $ids[0] : $chosen;
 }, 10, 2);

@@ -223,7 +223,19 @@ Text Domain: thanh-lan
 .woocommerce-checkout .form-row select,
 .woocommerce-checkout .form-row textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
 .woocommerce-checkout .select2-container { width: 100% !important; }
-.woocommerce-checkout tr.woocommerce-shipping-totals { display: none; }
+.woocommerce-checkout tr.woocommerce-shipping-totals th { font-weight: 700; vertical-align: top; }
+.woocommerce-checkout ul#shipping_method { margin: 0; padding: 0; list-style: none; }
+.woocommerce-checkout ul#shipping_method li { position: relative; margin: 0 0 10px; padding: 2px 0 2px 32px; list-style: none; }
+.woocommerce-checkout ul#shipping_method li input.shipping_method {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #c45c86;
+}
+.woocommerce-checkout ul#shipping_method li label { font-weight: 700; }
 .woocommerce-checkout tr.checkout-ship-fee th,
 .woocommerce-checkout tr.checkout-ship-fee td { font-weight: 700; }
 .woocommerce-checkout #payment {

@@ -888,8 +888,9 @@ function thanh_lan_desk_order_card($order) {
         echo '<form method="post" action="' . esc_url(thanh_lan_desk_url()) . '">';
         wp_nonce_field('thanh_lan_desk', 'thanh_lan_desk_nonce');
         echo '<input type="hidden" name="desk_action" value="ship_order" /><input type="hidden" name="order_id" value="' . esc_attr((string) $order->get_id()) . '" />';
+        echo '<p class="desk-hint">Chọn đơn vị đến lấy hàng.</p>';
         echo '<label class="check"><input type="radio" name="carrier" value="ghtk"' . checked($carrier, 'ghtk', false) . ' /> GHTK</label>';
-        echo '<label class="check"><input type="radio" name="carrier" value="ghn"' . checked($carrier, 'ghn', false) . ' /> GHN</label>';
+        echo '<label class="check"><input type="radio" name="carrier" value="ghn"' . checked($carrier, 'ghn', false) . ' /> Giao Hàng Nhanh</label>';
         echo '<button class="primary" type="submit">Xác nhận và gửi đơn</button>';
         echo '</form>';
     }
