@@ -296,6 +296,17 @@ function thanh_lan_desk_order_place_id($order, $kind) {
     return '';
 }
 
+function thanh_lan_ghtk_goods_value($order) {
+    $value = (int) round((float) $order->get_subtotal());
+    if ($value < 1) {
+        $value = 1;
+    }
+    if ($value > 20000000) {
+        $value = 20000000;
+    }
+    return $value;
+}
+
 function thanh_lan_desk_weight_gram($order) {
     $weight = 0.0;
     foreach ($order->get_items() as $item) {
@@ -398,10 +409,11 @@ function thanh_lan_desk_push_ghtk($order) {
             'hamlet' => 'Khác',
             'is_freeship' => 1,
             'pick_money' => $cod,
-            'value' => (int) round((float) $order->get_subtotal()),
+            'value' => thanh_lan_ghtk_goods_value($order),
             'note' => $order->get_customer_note(),
             'transport' => 'road',
-            'total_weight' => thanh_lan_desk_weight_gram($order),
+            'weight_option' => 'kilogram',
+            'total_weight' => round(thanh_lan_desk_weight_gram($order) / 1000, 2),
         ),
     );
     $response = wp_remote_post(SVW_API_GHTK_URL . '/services/shipment/order', array(
@@ -964,4 +976,24 @@ function thanh_lan_desk_overview() {
     echo '<p class="desk-actions"><a class="primary" href="' . esc_url(thanh_lan_desk_url(array('tab' => 'product'))) . '">Thêm sản phẩm</a></p>';
     echo '<p class="desk-hint">Bài Kiến thức soạn trong WordPress để dùng đủ ảnh, bảng và định dạng.</p>';
     echo '</section>';
+}
+
+add_action('wp_ajax_create_order_ghtk', 'thanh_lan_ajax_create_ghtk', 0);
+
+function thanh_lan_ajax_create_ghtk() {
+    if (!current_user_can('edit_shop_orders') && !current_user_can('manage_woocommerce')) {
+        wp_die();
+    }
+    $order = wc_get_order(isset($_POST['order_id']) ? absint(wp_unslash($_POST['order_id'])) : 0);
+    if (!$order) {
+        echo '<div class="repsonse-error"><span class="code-message">Không thấy đơn.</span></div>';
+        wp_die();
+    }
+    $result = thanh_lan_desk_push_ghtk($order);
+    if (is_wp_error($result)) {
+        echo '<div class="repsonse-error"><span class="code-message">' . esc_html($result->get_error_message()) . '</span></div>';
+        wp_die();
+    }
+    echo '<div class="repsonse-success">Thành Công !<br>Mã đơn hàng của bạn là: ' . esc_html($result) . '</div>';
+    wp_die();
 }
