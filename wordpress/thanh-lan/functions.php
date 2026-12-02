@@ -1024,7 +1024,7 @@ function thanh_lan_shrink_html($html, &$log) {
 }
 
 function thanh_lan_sync_service_copy() {
-    if (get_option('thanh_lan_service_copy_v') === '6') {
+    if (get_option('thanh_lan_service_copy_v') === '7') {
         return;
     }
     if (get_transient('thanh_lan_service_copy_lock')) {
@@ -1141,6 +1141,26 @@ function thanh_lan_sync_service_copy() {
         $html = preg_replace('/<h3>Chăm sóc mẹ sau sinh<\/h3>\s*(?:<p>\s*)?<a class="btn"/', '<h3>Chăm sóc mẹ sau sinh</h3><p>Cơ bản từ 4.500.000đ. VIP từ 8.700.000đ. Mỗi buổi 90 phút.</p><p><a class="btn"', $html, 1);
         $html = preg_replace('/<h3>Thông tắc tia sữa<\/h3>\s*(?:<p>\s*)?<a class="btn"/', '<h3>Thông tắc tia sữa</h3><p>Làm theo tình trạng trong liệu trình mẹ.</p><p><a class="btn"', $html, 1);
         $html = preg_replace('/<h3>Liệu trình giảm eo<\/h3>\s*(?:<p>\s*)?<a class="btn"/', '<h3>Liệu trình giảm eo</h3><p>Nằm trong gói mẹ 20 ngày và 30 ngày.</p><p><a class="btn"', $html, 1);
+        $html = str_replace('https://www.tolan.vn/wp-content/uploads/2026/11/bang-gia-me-be.jpg', 'https://www.tolan.vn/wp-content/uploads/2026/12/bang-gia-me-be.jpg', $html);
+        $html = str_replace('7.900.000đ</p><p>Chăm sóc phục hồi.</p>', '7.900.000đ</p><p>Chăm sóc chuyên sâu.</p>', $html);
+        $html = str_replace('9.000.000đ</p><p>Chăm sóc phục hồi.</p>', '9.000.000đ</p><p>Chăm sóc toàn diện.</p>', $html);
+        $html = str_replace('8.700.000đ</p><p>Chăm sóc chuyên sâu, có máy EMS', '8.700.000đ</p><p>Chăm sóc cơ bản, có máy EMS', $html);
+        $html = str_replace('11.250.000đ</p><p>Chăm sóc toàn diện, có máy EMS', '11.250.000đ</p><p>Chăm sóc cơ bản, có máy EMS', $html);
+        $html = str_replace(
+            'Cơ bản từ 4.500.000đ, VIP từ 8.700.000đ. Bé 15 ngày 2.600.000đ, 30 ngày 4.500.000đ.',
+            'Bé 15 ngày chăm sóc phục hồi 2.600.000đ, 30 ngày chăm sóc chuyên sâu 4.500.000đ. Mẹ cơ bản: 10 ngày phục hồi 4.500.000đ, 20 ngày chuyên sâu 7.900.000đ, 30 ngày toàn diện 9.000.000đ. Mẹ VIP: 20 ngày cơ bản 8.700.000đ, 30 ngày cơ bản 11.250.000đ.',
+            $html
+        );
+        $html = str_replace(
+            'Cơ bản từ 4.500.000đ. VIP từ 8.700.000đ. Mỗi buổi 90 phút.',
+            'Cơ bản: 10 ngày phục hồi 4.500.000đ, 20 ngày chuyên sâu 7.900.000đ, 30 ngày toàn diện 9.000.000đ. VIP: 20 ngày cơ bản 8.700.000đ, 30 ngày cơ bản 11.250.000đ. Mỗi buổi 90 phút.',
+            $html
+        );
+        $html = str_replace(
+            'Cơ bản 10 ngày 4.500.000đ, 20 ngày 7.900.000đ, 30 ngày 9.000.000đ. VIP 20 ngày 8.700.000đ, 30 ngày 11.250.000đ.',
+            'Cơ bản: 10 ngày phục hồi 4.500.000đ, 20 ngày chuyên sâu 7.900.000đ, 30 ngày toàn diện 9.000.000đ. VIP: 20 ngày cơ bản 8.700.000đ, 30 ngày cơ bản 11.250.000đ.',
+            $html
+        );
         $html = thanh_lan_shrink_html($html, $log);
         if ($html !== $orig) {
             wp_update_post(array('ID' => $page->ID, 'post_content' => $html));
@@ -1150,7 +1170,7 @@ function thanh_lan_sync_service_copy() {
         }
     }
 
-    update_option('thanh_lan_service_copy_v', '6', false);
+    update_option('thanh_lan_service_copy_v', '7', false);
     update_option('thanh_lan_service_copy_log', implode("\n", $log), false);
     do_action('litespeed_purge_all');
     delete_transient('thanh_lan_service_copy_lock');
