@@ -318,6 +318,29 @@ add_action('woocommerce_checkout_create_order', function ($order) {
     }
     thanh_lan_copy_billing_to_shipping($order);
 }, 20);
+add_action('woocommerce_checkout_create_order_shipping_item', function ($item, $package_key, $package) {
+    if ($item->get_meta('pick_province') && $item->get_meta('province')) {
+        return;
+    }
+    foreach (thanh_lan_ghtk_route_meta($package) as $key => $value) {
+        $item->add_meta_data($key, $value, true);
+    }
+}, 20, 3);
+add_action('admin_init', function () {
+    if (get_option('thanh_lan_carrier_meta_copy') === '2' || !function_exists('wc_get_orders')) {
+        return;
+    }
+    $orders = wc_get_orders(array(
+        'limit' => 30,
+        'orderby' => 'date',
+        'order' => 'DESC',
+        'return' => 'objects',
+    ));
+    foreach ($orders as $order) {
+        thanh_lan_repair_carrier_meta($order);
+    }
+    update_option('thanh_lan_carrier_meta_copy', '2', false);
+});
 add_action('admin_init', function () {
     if (get_option('thanh_lan_shipping_address_copy') === 'yes' || !function_exists('wc_get_orders')) {
         return;
@@ -454,7 +477,11 @@ add_filter('woocommerce_package_rates', function ($rates, $package) {
     if (!$prepaid && !$rates) {
         $fee = thanh_lan_ghtk_fee($package);
         if ($fee > 0) {
-            $rates['thanh_lan_ghtk'] = new WC_Shipping_Rate('thanh_lan_ghtk', 'GHTK — cước theo địa chỉ', $fee, array(), 'svw_shipping_ghtk');
+            $rate = new WC_Shipping_Rate('thanh_lan_ghtk', 'GHTK — cước theo địa chỉ', $fee, array(), 'svw_shipping_ghtk');
+            foreach (thanh_lan_ghtk_route_meta($package) as $key => $value) {
+                $rate->add_meta_data($key, $value);
+            }
+            $rates['thanh_lan_ghtk'] = $rate;
         }
     }
     return $rates;
@@ -484,6 +511,105 @@ add_action('woocommerce_review_order_before_order_total', function () {
         echo '<tr class="checkout-ship-fee"><th>Phí vận chuyển</th><td data-title="Phí vận chuyển">' . wp_kses_post($amount) . '</td></tr>';
     }
 });
+function thanh_lan_ghtk_route_meta($package) {
+    if (!class_exists('SVW_Ultility')) {
+        return array();
+    }
+    $settings = get_option('woocommerce_svw_shipping_ghtk_settings', array());
+    $dest = isset($package['destination']) ? $package['destination'] : array();
+    $province = SVW_Ultility::get_detail_province(isset($dest['province']) ? $dest['province'] : '');
+    $district = SVW_Ultility::get_detail_district(isset($dest['district']) ? $dest['district'] : '');
+    $from_province = SVW_Ultility::get_detail_province(isset($settings['sender_province']) ? $settings['sender_province'] : '');
+    $from_district = SVW_Ultility::get_detail_district(isset($settings['sender_district']) ? $settings['sender_district'] : '');
+    if ($province === '' || $district === '' || $from_province === '' || $from_district === '') {
+        return array();
+    }
+    $weight = 0.0;
+    if (!empty($package['contents'])) {
+        foreach ($package['contents'] as $item) {
+            $product = isset($item['data']) ? $item['data'] : null;
+            $item_weight = $product ? (float) $product->get_weight() : 0;
+            if ($item_weight <= 0) {
+                $item_weight = 0.3;
+            }
+            $weight += $item_weight * max(1, (int) $item['quantity']);
+        }
+    }
+    if (get_option('woocommerce_weight_unit') === 'g') {
+        $weight = $weight / 1000;
+    }
+    if ($weight <= 0) {
+        $weight = 0.3;
+    }
+    if (get_option('woocommerce_weight_unit') !== 'g') {
+        $weight = $weight * 1000;
+    }
+    return array(
+        'pick_province' => $from_province,
+        'pick_district' => $from_district,
+        'province' => $province,
+        'district' => $district,
+        'total_weight' => $weight,
+    );
+}
+
+function thanh_lan_repair_carrier_meta($order) {
+    if (!class_exists('SVW_Ultility') || !is_object($order) || !method_exists($order, 'get_items')) {
+        return false;
+    }
+    $settings = get_option('woocommerce_svw_shipping_ghtk_settings', array());
+    $from_province = SVW_Ultility::get_detail_province(isset($settings['sender_province']) ? $settings['sender_province'] : '');
+    $from_district = SVW_Ultility::get_detail_district(isset($settings['sender_district']) ? $settings['sender_district'] : '');
+    $province_id = (string) $order->get_meta('_shipping_svw_province');
+    if ($province_id === '') {
+        $province_id = (string) $order->get_meta('_billing_svw_province');
+    }
+    $district_id = (string) $order->get_meta('_shipping_svw_district');
+    if ($district_id === '') {
+        $district_id = (string) $order->get_meta('_billing_svw_district');
+    }
+    $province = SVW_Ultility::get_detail_province($province_id);
+    $district = SVW_Ultility::get_detail_district($district_id);
+    if ($from_province === '' || $from_district === '' || $province === '' || $district === '') {
+        return false;
+    }
+    $weight = 0.0;
+    foreach ($order->get_items() as $product_item) {
+        $product = $product_item->get_product();
+        $item_weight = $product ? (float) $product->get_weight() : 0.3;
+        if ($item_weight <= 0) {
+            $item_weight = 0.3;
+        }
+        $weight += $item_weight * max(1, (int) $product_item->get_quantity());
+    }
+    if (get_option('woocommerce_weight_unit') === 'g') {
+        $weight = $weight / 1000;
+    }
+    if ($weight <= 0) {
+        $weight = 0.3;
+    }
+    if (get_option('woocommerce_weight_unit') !== 'g') {
+        $weight = $weight * 1000;
+    }
+    $changed = false;
+    foreach ($order->get_items('shipping') as $item) {
+        $current = (float) $item->get_meta('total_weight');
+        $needs_places = !$item->get_meta('pick_province') || !$item->get_meta('province');
+        $needs_weight = abs($current - $weight) > 1;
+        if (!$needs_places && !$needs_weight) {
+            continue;
+        }
+        $item->update_meta_data('pick_province', $from_province);
+        $item->update_meta_data('pick_district', $from_district);
+        $item->update_meta_data('province', $province);
+        $item->update_meta_data('district', $district);
+        $item->update_meta_data('total_weight', $weight);
+        $item->save();
+        $changed = true;
+    }
+    return $changed;
+}
+
 function thanh_lan_ghtk_fee($package) {
     if (!defined('SVW_API_GHTK_URL') || !class_exists('SVW_Ultility')) {
         return 0;

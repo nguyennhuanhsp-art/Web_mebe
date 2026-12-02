@@ -785,7 +785,7 @@ function thanh_lan_desk_orders_view() {
         'status' => array('pending', 'processing', 'on-hold', 'completed', 'cancelled', 'refunded', 'failed'),
     ));
     echo '<section class="desk-card"><h1>Đơn hàng</h1>';
-    echo '<p class="desk-hint">Thông tin khách lấy từ đơn WooCommerce. Chị chọn đơn vị giao hàng rồi bấm gửi. Mã vận đơn hiện ngay tại đơn này khi GHTK hoặc GHN nhận.</p>';
+    echo '<p class="desk-hint">Chị chọn GHTK hoặc GHN rồi bấm gửi. Khi đơn vị nhận, mã vận đơn hiện ngay trên đơn này. Shipper dùng mã đó để đến spa lấy hàng.</p>';
     $rows = is_object($orders) && isset($orders->orders) ? $orders->orders : array();
     if (!$rows) {
         echo '<p>Chưa có đơn. Khi khách đặt hàng, đơn sẽ hiện ở đây.</p></section>';
@@ -866,9 +866,11 @@ function thanh_lan_desk_order_card($order) {
     echo '<section class="desk-ship"><h2>Giao hàng</h2>';
     if ($ghtk !== '') {
         echo '<p class="desk-code">Mã vận đơn GHTK: <strong>' . esc_html($ghtk) . '</strong></p>';
+        echo '<p class="desk-hint">GHTK đã nhận đơn. Shipper đến spa lấy hàng theo mã này.</p>';
     }
     if ($ghn !== '') {
         echo '<p class="desk-code">Mã vận đơn GHN: <strong>' . esc_html($ghn) . '</strong></p>';
+        echo '<p class="desk-hint">GHN đã nhận đơn. Shipper đến spa lấy hàng theo mã này.</p>';
     }
     if ($ghtk === '' || $ghn === '') {
         echo '<form method="post" action="' . esc_url(thanh_lan_desk_url()) . '">';
