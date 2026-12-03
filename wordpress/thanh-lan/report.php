@@ -379,7 +379,7 @@ function thanh_lan_report_render() {
     echo '<p class="desk-actions"><a class="primary" href="' . esc_url($pdf) . '">Tải PDF</a>';
     echo '<a class="primary" href="' . esc_url($excel) . '">Tải Excel lead</a>';
     echo '<a class="primary" href="' . esc_url($book) . '">Excel toàn bộ lead</a></p>';
-    echo '<p class="desk-hint">Mỗi lead mới được ghi vào file Excel. Sáng thứ Hai lúc 7:00, hộp thư ' . esc_html(thanh_lan_report_email()) . ' nhận báo cáo tuần vừa rồi, kèm PDF và Excel.</p>';
+    echo '<p class="desk-hint">File Excel nằm trên website, chỉ tải khi chị đã đăng nhập trang này. File chưa được đưa lên Google Drive của ' . esc_html(thanh_lan_report_email()) . '. Sáng thứ Hai lúc 7:00, hộp thư đó nhận báo cáo tuần vừa rồi, kèm PDF và Excel.</p>';
     echo '<h2>Doanh thu theo ngày</h2><div class="desk-table"><table><thead><tr><th>Ngày</th><th>Doanh thu</th></tr></thead><tbody>';
     foreach ($data['days'] as $day => $amount) {
         $stamp = DateTimeImmutable::createFromFormat('Y-m-d', $day, thanh_lan_report_zone());
