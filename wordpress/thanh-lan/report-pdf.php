@@ -183,3 +183,170 @@ function thanh_lan_pdf_assemble($contents, $font, $map, $metrics) {
     $pdf .= "trailer\n<< /Size " . ($max + 1) . " /Root 1 0 R >>\nstartxref\n" . $xref . "\n%%EOF";
     return $pdf;
 }
+
+function thanh_lan_pdf_fill($r, $g, $b, $x, $y, $w, $h) {
+    return sprintf("%.3f %.3f %.3f rg\n%.1f %.1f %.1f %.1f re\nf\n", $r, $g, $b, $x, $y, $w, $h);
+}
+
+function thanh_lan_pdf_t($text, $size, $x, $y, $map) {
+    return "BT\n/F1 " . $size . " Tf\n1 0 0 1 " . round($x, 1) . ' ' . round($y, 1) . " Tm\n<" . thanh_lan_pdf_hex((string) $text, $map) . "> Tj\nET\n";
+}
+
+function thanh_lan_pdf_clip($text, $size, $limit, $map) {
+    $text = (string) $text;
+    if (thanh_lan_pdf_width($text, $size, $map) <= $limit) {
+        return $text;
+    }
+    $chars = preg_split('//u', $text, -1, PREG_SPLIT_NO_EMPTY);
+    $out = '';
+    foreach ($chars as $char) {
+        if (thanh_lan_pdf_width($out . $char . '...', $size, $map) > $limit) {
+            break;
+        }
+        $out .= $char;
+    }
+    return $out . '...';
+}
+
+function thanh_lan_pdf_report($data) {
+    $map = thanh_lan_font_map();
+    $pages = thanh_lan_pdf_report_pages($data, $map);
+    return thanh_lan_pdf_assemble($pages, thanh_lan_font_ttf(), $map, thanh_lan_font_metrics());
+}
+
+function thanh_lan_pdf_report_pages($data, $map) {
+    $focus = function_exists('thanh_lan_report_focus') ? thanh_lan_report_focus($data) : array('peak_key' => '', 'peak' => 0, 'active' => 0, 'quiet' => 0);
+    $buckets = function_exists('thanh_lan_report_buckets') ? thanh_lan_report_buckets($data['days']) : array();
+    $page = thanh_lan_pdf_fill(0.984, 0.969, 0.973, 0, 0, 595, 842);
+    $page .= thanh_lan_pdf_fill(0.118, 0.533, 0.769, 0, 778, 595, 64);
+    $page .= "1 1 1 rg\n";
+    $page .= thanh_lan_pdf_t('Báo cáo Thanh Lan Spa', 18, 36, 810, $map);
+    $page .= thanh_lan_pdf_t((string) $data['label'], 10, 36, 790, $map);
+    $cards = array(
+        array('Doanh thu', thanh_lan_report_money($data['total']), 'watch'),
+        array('Số đơn', (string) $data['count'], 'plain'),
+        array('Trung bình mỗi đơn', thanh_lan_report_money($data['average']), 'plain'),
+        array('Lead tư vấn', (string) $data['lead_count'], $data['lead_count'] > 0 ? 'good' : 'alert'),
+    );
+    $tones = array(
+        'watch' => array(1, 0.969, 0.980, 0.910, 0.298, 0.486),
+        'plain' => array(1, 1, 1, 0.118, 0.533, 0.769),
+        'good' => array(0.953, 0.984, 0.965, 0.114, 0.604, 0.227),
+        'alert' => array(1, 0.973, 0.910, 0.816, 0.541, 0.102),
+    );
+    foreach ($cards as $index => $card) {
+        $x = 28 + $index * 140;
+        $tone = $tones[$card[2]];
+        $page .= thanh_lan_pdf_fill($tone[0], $tone[1], $tone[2], $x, 694, 130, 70);
+        $page .= thanh_lan_pdf_fill($tone[3], $tone[4], $tone[5], $x, 758, 130, 6);
+        $page .= "0.45 0.52 0.60 rg\n";
+        $page .= thanh_lan_pdf_t($card[0], 8, $x + 8, 736, $map);
+        $page .= sprintf("%.3f %.3f %.3f rg\n", $tone[3], $tone[4], $tone[5]);
+        $page .= thanh_lan_pdf_t(thanh_lan_pdf_clip($card[1], 12, 114, $map), 12, $x + 8, 712, $map);
+    }
+    $page .= "0.157 0.220 0.282 rg\n";
+    $chart_title = count($data['days']) > 31 ? 'Doanh thu theo tuần' : 'Doanh thu theo ngày';
+    $page .= thanh_lan_pdf_t($chart_title, 12, 28, 674, $map);
+    $max_bar = 0.0;
+    foreach ($buckets as $bucket) {
+        if ($bucket['amount'] > $max_bar) {
+            $max_bar = $bucket['amount'];
+        }
+    }
+    $chart_x = 28;
+    $chart_y = 520;
+    $chart_w = 540;
+    $chart_h = 130;
+    $count = max(1, count($buckets));
+    $gap = $count > 20 ? 2 : 4;
+    $bar_w = max(2, ($chart_w - $gap * ($count - 1)) / $count);
+    $page .= thanh_lan_pdf_fill(0.86, 0.90, 0.94, $chart_x, $chart_y, $chart_w, 1.2);
+    foreach ($buckets as $index => $bucket) {
+        $x = $chart_x + $index * ($bar_w + $gap);
+        $height = ($max_bar > 0 && $bucket['amount'] > 0) ? max(4, $bucket['amount'] / $max_bar * $chart_h) : 3;
+        $hot = $max_bar > 0 && $bucket['amount'] >= $max_bar;
+        if ($bucket['amount'] <= 0) {
+            $page .= thanh_lan_pdf_fill(0.835, 0.878, 0.918, $x, $chart_y, $bar_w, 3);
+        } elseif ($hot) {
+            $page .= thanh_lan_pdf_fill(0.910, 0.298, 0.486, $x, $chart_y, $bar_w, $height);
+        } else {
+            $page .= thanh_lan_pdf_fill(0.204, 0.659, 0.886, $x, $chart_y, $bar_w, $height);
+        }
+        if ($count <= 14 || $index === $count - 1 || $index % (int) ceil($count / 8) === 0) {
+            $page .= "0.45 0.52 0.60 rg\n";
+            $page .= thanh_lan_pdf_t($bucket['label'], 7, $x, $chart_y - 12, $map);
+        }
+    }
+    $story = 'Có ' . $focus['active'] . ' ngày có đơn';
+    if ($focus['quiet'] > 0) {
+        $story .= ', ' . $focus['quiet'] . ' ngày chưa có đơn';
+    }
+    $story .= '.';
+    if ($focus['peak_key'] !== '') {
+        $stamp = DateTimeImmutable::createFromFormat('Y-m-d', $focus['peak_key'], thanh_lan_report_zone());
+        $story .= ' Ngày cao nhất ' . ($stamp ? $stamp->format('d/m/Y') : $focus['peak_key']) . ': ' . thanh_lan_report_money($focus['peak']) . '.';
+    }
+    if ((int) $data['lead_count'] === 0) {
+        $story .= ' Chưa có lead tư vấn.';
+    }
+    $page .= "0.157 0.220 0.282 rg\n";
+    $page .= thanh_lan_pdf_t($story, 9, 28, 492, $map);
+    $page .= thanh_lan_pdf_t('Bảng doanh thu', 12, 28, 470, $map);
+    $page .= thanh_lan_pdf_fill(0.118, 0.533, 0.769, 28, 446, 540, 18);
+    $page .= "1 1 1 rg\n";
+    $page .= thanh_lan_pdf_t('Ngày', 9, 36, 451, $map);
+    $page .= thanh_lan_pdf_t('Doanh thu', 9, 180, 451, $map);
+    $page .= thanh_lan_pdf_t('Ghi chú', 9, 360, 451, $map);
+    $y = 428;
+    $shown = 0;
+    foreach ($data['days'] as $day => $amount) {
+        if ((float) $amount <= 0 || $shown >= 8) {
+            continue;
+        }
+        $stamp = DateTimeImmutable::createFromFormat('Y-m-d', $day, thanh_lan_report_zone());
+        $peak = $day === $focus['peak_key'];
+        if ($peak) {
+            $page .= thanh_lan_pdf_fill(1, 0.945, 0.961, 28, $y - 4, 540, 16);
+            $page .= "0.780 0.180 0.384 rg\n";
+        } else {
+            $page .= "0.157 0.220 0.282 rg\n";
+        }
+        $page .= thanh_lan_pdf_t($stamp ? $stamp->format('d/m/Y') : $day, 9, 36, $y, $map);
+        $page .= thanh_lan_pdf_t(thanh_lan_report_money($amount), 9, 180, $y, $map);
+        $page .= thanh_lan_pdf_t($peak ? 'Cao nhất' : '', 9, 360, $y, $map);
+        $y -= 18;
+        $shown++;
+    }
+    if (!$shown) {
+        $page .= "0.157 0.220 0.282 rg\n";
+        $page .= thanh_lan_pdf_t('Chưa có đơn trong khoảng này.', 9, 36, $y, $map);
+        $y -= 18;
+    }
+    $page .= "0.157 0.220 0.282 rg\n";
+    $page .= thanh_lan_pdf_t('Lead trong khoảng này', 12, 28, $y - 8, $map);
+    $y -= 28;
+    $lead_rows = array_slice($data['lead_rows'], 0, 6);
+    if (!$lead_rows) {
+        $page .= "0.816 0.541 0.102 rg\n";
+        $page .= thanh_lan_pdf_t('Chưa có lead. Đây là phần cần chú ý.', 9, 36, $y, $map);
+    } else {
+        $page .= thanh_lan_pdf_fill(0.118, 0.533, 0.769, 28, $y - 4, 540, 16);
+        $page .= "1 1 1 rg\n";
+        $page .= thanh_lan_pdf_t('Thời gian', 8, 36, $y, $map);
+        $page .= thanh_lan_pdf_t('Tên', 8, 150, $y, $map);
+        $page .= thanh_lan_pdf_t('Điện thoại', 8, 300, $y, $map);
+        $page .= thanh_lan_pdf_t('Dịch vụ', 8, 410, $y, $map);
+        $y -= 18;
+        $page .= "0.157 0.220 0.282 rg\n";
+        foreach ($lead_rows as $row) {
+            $page .= thanh_lan_pdf_t(thanh_lan_pdf_clip($row[0], 8, 100, $map), 8, 36, $y, $map);
+            $page .= thanh_lan_pdf_t(thanh_lan_pdf_clip($row[1], 8, 140, $map), 8, 150, $y, $map);
+            $page .= thanh_lan_pdf_t(thanh_lan_pdf_clip($row[2], 8, 100, $map), 8, 300, $y, $map);
+            $page .= thanh_lan_pdf_t(thanh_lan_pdf_clip($row[5], 8, 140, $map), 8, 410, $y, $map);
+            $y -= 16;
+        }
+    }
+    $page .= "0.45 0.52 0.60 rg\n";
+    $page .= thanh_lan_pdf_t('Màu hồng là doanh thu và ngày cao nhất. Đơn hủy không cộng.', 8, 28, 36, $map);
+    return array($page);
+}

@@ -310,6 +310,10 @@ Text Domain: thanh-lan
   text-align: left;
   margin: 0 0 14px;
 }
+.woocommerce-checkout #payment .woocommerce-privacy-policy-text a {
+  color: #c45c86;
+  font-weight: 700;
+}
 .woocommerce-checkout #place_order {
   float: none;
   align-self: flex-end;

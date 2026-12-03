@@ -15,6 +15,7 @@
       </ul></div>
       <div><h3>Liên hệ</h3><p>Hotline / Zalo: <a href="tel:0975399319"><strong>0975.399.319</strong></a> (Ms Tô Lan)</p><p>Mail: <a href="mailto:thanhlanspa238@gmail.com">thanhlanspa238@gmail.com</a></p><p><a href="https://www.facebook.com/photo/?fbid=910401714429198&amp;set=a.481696227299751" target="_blank" rel="noopener">Fanpage</a> · <a href="https://www.tiktok.com/@anhxuan.mkt" target="_blank" rel="noopener">TikTok</a></p></div>
     </div>
+    <p class="legal"><a href="<?php echo esc_url(function_exists('thanh_lan_privacy_url') ? thanh_lan_privacy_url() : home_url('/chinh-sach-bao-mat/')); ?>">Chính sách bảo mật</a></p>
   </footer>
   <div class="dock">
     <a class="zalo" href="https://zalo.me/0975399319" target="_blank" rel="noopener">Zalo <span>Tư Vấn</span></a>

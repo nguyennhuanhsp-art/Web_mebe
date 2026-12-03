@@ -18,8 +18,8 @@ add_action('wp_enqueue_scripts', function () {
         array(),
         null
     );
-    wp_enqueue_style('thanh-lan-site', get_template_directory_uri() . '/assets/site.css', array('thanh-lan-fonts'), '1.9.5');
-    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.5.1');
+    wp_enqueue_style('thanh-lan-site', get_template_directory_uri() . '/assets/site.css', array('thanh-lan-fonts'), '1.9.6');
+    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.5.2');
     wp_enqueue_script('thanh-lan-site', get_template_directory_uri() . '/assets/site.js', array(), '1.8.2', true);
     wp_localize_script('thanh-lan-site', 'thanhLanLead', array(
         'ajax' => admin_url('admin-ajax.php'),
@@ -1054,6 +1054,96 @@ add_action('wp_head', function () {
     echo '<meta name="twitter:description" content="' . esc_attr($desc) . '" />' . "\n";
     echo '<meta name="twitter:image" content="' . esc_url($share) . '" />' . "\n";
 }, 1);
+
+function thanh_lan_privacy_url() {
+    $id = (int) get_option('thanh_lan_privacy_page', 0);
+    if ($id && get_post_status($id) === 'publish') {
+        return get_permalink($id);
+    }
+    return home_url('/chinh-sach-bao-mat/');
+}
+
+function thanh_lan_privacy_html() {
+    $phone = '0975.399.319';
+    $mail = 'thanhlanspa238@gmail.com';
+    $html = '<main class="policy">';
+    $html .= '<h1>Chính sách bảo mật</h1>';
+    $html .= '<p class="updated">Áp dụng cho thông tin đơn hàng và địa chỉ giao hàng. Cập nhật ngày 3/12/2026.</p>';
+    $html .= '<p class="callout">Khi đặt hàng, khách để lại họ tên, số điện thoại và địa chỉ để Thanh Lan Spa giao đúng đơn. Những thông tin này chỉ dùng cho việc giao hàng và chăm sóc đơn.</p>';
+    $html .= '<h2>Thông tin chúng tôi nhận khi khách đặt hàng</h2><ul>';
+    $html .= '<li>Họ tên người nhận.</li>';
+    $html .= '<li>Số điện thoại để shipper và cửa hàng liên hệ.</li>';
+    $html .= '<li>Địa chỉ giao hàng: số nhà, đường, phường hoặc xã, quận hoặc huyện, tỉnh hoặc thành phố.</li>';
+    $html .= '<li>Sản phẩm, số lượng và ghi chú đơn.</li>';
+    $html .= '<li>Cách thanh toán: chuyển khoản trước hoặc ship COD, trả khi nhận hàng.</li>';
+    $html .= '</ul>';
+    $html .= '<h2>Những thông tin này dùng để làm gì</h2><ul>';
+    $html .= '<li>Giao hàng đúng người, đúng địa chỉ.</li>';
+    $html .= '<li>Gọi hoặc nhắn khi cần xác nhận đơn và giờ nhận.</li>';
+    $html .= '<li>Đối soát đơn, phí ship và hỗ trợ nếu đơn cần kiểm tra lại.</li>';
+    $html .= '<li>Chuyển tên, số điện thoại và địa chỉ cho đơn vị vận chuyển đang giao đơn đó, là GHTK hoặc GHN, để họ lấy hàng và giao hàng.</li>';
+    $html .= '</ul>';
+    $html .= '<h2>Chúng tôi không làm những việc này</h2><ul>';
+    $html .= '<li>Không bán số điện thoại, địa chỉ hay nội dung đơn cho bên quảng cáo.</li>';
+    $html .= '<li>Không gửi thông tin khách cho người không liên quan đến đơn hàng.</li>';
+    $html .= '<li>Không lưu số thẻ ngân hàng. Tiền chuyển khoản vào tài khoản của công ty.</li>';
+    $html .= '</ul>';
+    $html .= '<h2>Thời gian lưu</h2>';
+    $html .= '<p>Thông tin được lưu cùng đơn hàng trên website để cửa hàng tra cứu và giao hàng. Khi khách muốn sửa hoặc xóa, cửa hàng xử lý theo yêu cầu nếu đơn không còn nghĩa vụ giao nhận.</p>';
+    $html .= '<h2>Liên hệ khi cần sửa thông tin</h2>';
+    $html .= '<p>CÔNG TY TNHH TM&amp;DV THANH LAN, số 77 đường 537, Ấp Bàu Trăn, Xã Nhuận Đức, TPHCM. Hotline ' . esc_html($phone) . '. Email ' . esc_html($mail) . '.</p>';
+    $html .= '</main>';
+    return $html;
+}
+
+function thanh_lan_privacy_ensure() {
+    if (wp_doing_ajax()) {
+        return;
+    }
+    $id = (int) get_option('thanh_lan_privacy_page', 0);
+    $page = $id ? get_post($id) : null;
+    if (!$page || $page->post_type !== 'page' || $page->post_status !== 'publish') {
+        $found = get_page_by_path('chinh-sach-bao-mat');
+        if ($found) {
+            $id = (int) $found->ID;
+            if ($found->post_status !== 'publish') {
+                wp_update_post(array('ID' => $id, 'post_status' => 'publish'));
+            }
+        } else {
+            $created = wp_insert_post(array(
+                'post_title' => 'Chính sách bảo mật',
+                'post_name' => 'chinh-sach-bao-mat',
+                'post_status' => 'publish',
+                'post_type' => 'page',
+                'post_content' => 'Chính sách bảo mật thông tin đơn hàng và địa chỉ giao hàng của Thanh Lan Spa.',
+            ));
+            $id = is_wp_error($created) ? 0 : (int) $created;
+        }
+        if ($id) {
+            update_option('thanh_lan_privacy_page', $id, false);
+        }
+    }
+    if ($id && (int) get_option('wp_page_for_privacy_policy') !== $id) {
+        update_option('wp_page_for_privacy_policy', $id);
+    }
+}
+
+add_action('init', 'thanh_lan_privacy_ensure', 20);
+
+add_filter('the_content', function ($content) {
+    if (!is_page('chinh-sach-bao-mat')) {
+        return $content;
+    }
+    return thanh_lan_privacy_html();
+});
+
+add_filter('woocommerce_get_privacy_policy_text', function ($text, $type) {
+    if ($type !== 'checkout') {
+        return $text;
+    }
+    $url = thanh_lan_privacy_url();
+    return 'Thông tin đơn hàng, số điện thoại và địa chỉ giao hàng được dùng để ship hàng cho bạn. Xem <a class="woocommerce-privacy-policy-link" target="_blank" href="' . esc_url($url) . '">chính sách bảo mật</a>.';
+}, 20, 2);
 
 $thanh_lan_report = get_template_directory() . '/report.php';
 if (is_readable($thanh_lan_report)) {

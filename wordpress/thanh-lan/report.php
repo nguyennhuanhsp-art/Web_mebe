@@ -330,7 +330,7 @@ function thanh_lan_report_download() {
         }
         thanh_lan_report_send_file('lead-' . $slug . '.xls', thanh_lan_report_excel($rows), 'application/vnd.ms-excel');
     }
-    thanh_lan_report_send_file('bao-cao-' . $slug . '.pdf', thanh_lan_pdf_bytes(thanh_lan_report_lines($data)), 'application/pdf');
+    thanh_lan_report_send_file('bao-cao-' . $slug . '.pdf', thanh_lan_pdf_report($data), 'application/pdf');
 }
 
 function thanh_lan_report_send_file($name, $body, $type) {
@@ -341,6 +341,74 @@ function thanh_lan_report_send_file($name, $body, $type) {
     header('Content-Length: ' . strlen($body));
     echo $body;
     exit;
+}
+
+function thanh_lan_report_buckets($days) {
+    $zone = thanh_lan_report_zone();
+    $items = array();
+    foreach ($days as $day => $amount) {
+        $stamp = DateTimeImmutable::createFromFormat('Y-m-d', $day, $zone);
+        $items[] = array(
+            'key' => $day,
+            'label' => $stamp ? $stamp->format('d/m') : $day,
+            'amount' => (float) $amount,
+        );
+    }
+    if (count($items) <= 31) {
+        return $items;
+    }
+    $weeks = array();
+    foreach ($items as $item) {
+        $stamp = DateTimeImmutable::createFromFormat('Y-m-d', $item['key'], $zone);
+        if (!$stamp) {
+            continue;
+        }
+        $start = $stamp->modify('monday this week');
+        $key = $start->format('Y-m-d');
+        if (!isset($weeks[$key])) {
+            $weeks[$key] = array('key' => $key, 'label' => $start->format('d/m'), 'amount' => 0);
+        }
+        $weeks[$key]['amount'] += $item['amount'];
+    }
+    return array_values($weeks);
+}
+
+function thanh_lan_report_focus($data) {
+    $peak_key = '';
+    $peak = 0.0;
+    $active = 0;
+    foreach ($data['days'] as $day => $amount) {
+        $amount = (float) $amount;
+        if ($amount > 0) {
+            $active++;
+        }
+        if ($amount > $peak) {
+            $peak = $amount;
+            $peak_key = $day;
+        }
+    }
+    return array(
+        'peak_key' => $peak_key,
+        'peak' => $peak,
+        'active' => $active,
+        'quiet' => count($data['days']) - $active,
+    );
+}
+
+function thanh_lan_report_services($rows) {
+    $counts = array();
+    foreach ($rows as $row) {
+        $name = trim((string) $row[5]);
+        if ($name === '') {
+            $name = 'Chưa chọn dịch vụ';
+        }
+        if (!isset($counts[$name])) {
+            $counts[$name] = 0;
+        }
+        $counts[$name]++;
+    }
+    arsort($counts);
+    return $counts;
 }
 
 function thanh_lan_report_render() {
@@ -366,13 +434,65 @@ function thanh_lan_report_render() {
     if ($bounds['note'] !== '') {
         echo '<p class="desk-note">' . esc_html($bounds['note']) . '</p>';
     }
-    echo '<div class="desk-stats">';
-    echo '<article><span>Doanh thu</span><strong>' . esc_html(thanh_lan_report_money($data['total'])) . '</strong></article>';
+    $focus = thanh_lan_report_focus($data);
+    $lead_class = $data['lead_count'] > 0 ? 'good' : 'alert';
+    echo '<div class="desk-kpis">';
+    echo '<article class="watch"><span>Doanh thu</span><strong>' . esc_html(thanh_lan_report_money($data['total'])) . '</strong></article>';
     echo '<article><span>Số đơn</span><strong>' . esc_html((string) $data['count']) . '</strong></article>';
     echo '<article><span>Trung bình mỗi đơn</span><strong>' . esc_html(thanh_lan_report_money($data['average'])) . '</strong></article>';
-    echo '<article><span>Lead tư vấn</span><strong>' . esc_html((string) $data['lead_count']) . '</strong></article>';
+    echo '<article class="' . esc_attr($lead_class) . '"><span>Lead tư vấn</span><strong>' . esc_html((string) $data['lead_count']) . '</strong></article>';
     echo '</div>';
-    echo '<p>' . esc_html($bounds['label']) . '. Đơn đang xử lý, tạm giữ và hoàn thành. Đơn hủy không cộng vào.</p>';
+    $story = $bounds['label'] . '. ';
+    if ($focus['peak_key'] !== '') {
+        $peak_stamp = DateTimeImmutable::createFromFormat('Y-m-d', $focus['peak_key'], thanh_lan_report_zone());
+        $story .= 'Ngày cao nhất là ' . ($peak_stamp ? $peak_stamp->format('d/m/Y') : $focus['peak_key']) . ', đạt ' . thanh_lan_report_money($focus['peak']) . '. ';
+    }
+    $story .= 'Có ' . $focus['active'] . ' ngày phát sinh đơn';
+    if ($focus['quiet'] > 0) {
+        $story .= ' và ' . $focus['quiet'] . ' ngày chưa có đơn';
+    }
+    $story .= '.';
+    if ($data['lead_count'] === 0) {
+        $story .= ' Chưa có lead tư vấn trong khoảng này.';
+    }
+    echo '<p class="desk-story">' . esc_html($story) . '</p>';
+    $buckets = thanh_lan_report_buckets($data['days']);
+    $max_bar = 0.0;
+    foreach ($buckets as $bucket) {
+        if ($bucket['amount'] > $max_bar) {
+            $max_bar = $bucket['amount'];
+        }
+    }
+    $chart_title = count($data['days']) > 31 ? 'Doanh thu theo tuần' : 'Doanh thu theo ngày';
+    echo '<h2>' . esc_html($chart_title) . '</h2>';
+    echo '<div class="desk-chart" role="img" aria-label="' . esc_attr($chart_title) . '">';
+    $bucket_count = count($buckets);
+    foreach ($buckets as $index => $bucket) {
+        $height = $max_bar > 0 ? max(4, (int) round($bucket['amount'] / $max_bar * 140)) : 4;
+        $class = 'desk-col';
+        if ($bucket['amount'] <= 0) {
+            $class .= ' empty';
+            $height = 4;
+        } elseif ($bucket['amount'] >= $max_bar) {
+            $class .= ' hot';
+        }
+        $show_label = $bucket_count <= 16 || $index === $bucket_count - 1 || $index % (int) ceil($bucket_count / 8) === 0;
+        echo '<div class="' . esc_attr($class) . '" title="' . esc_attr($bucket['label'] . ' ' . thanh_lan_report_money($bucket['amount'])) . '">';
+        echo '<i style="height:' . esc_attr((string) $height) . 'px"></i>';
+        echo '<b' . ($show_label ? '' : ' class="off"') . '>' . esc_html($show_label ? $bucket['label'] : '') . '</b></div>';
+    }
+    echo '</div>';
+    $services = thanh_lan_report_services($data['lead_rows']);
+    if ($services) {
+        $max_service = max($services);
+        echo '<h2>Lead theo dịch vụ</h2><div class="desk-hbars">';
+        foreach ($services as $name => $count) {
+            $width = max(8, (int) round($count / $max_service * 100));
+            echo '<div><span>' . esc_html($name) . '</span><span class="track"><i style="width:' . esc_attr((string) $width) . '%"></i></span><strong>' . esc_html((string) $count) . '</strong></div>';
+        }
+        echo '</div>';
+    }
+    echo '<p class="desk-hint">Màu hồng là phần cần xem trước: doanh thu và cột cao nhất. Ô lead chuyển cam khi khoảng này chưa có khách để lại tư vấn. Đơn đang xử lý, tạm giữ và hoàn thành được tính. Đơn hủy không cộng.</p>';
     $excel = wp_nonce_url(thanh_lan_desk_url(array('tab' => 'report', 'range' => $bounds['range'], 'from' => $bounds['from'], 'to' => $bounds['to'], 'export' => 'excel')), 'thanh_lan_report');
     $pdf = wp_nonce_url(thanh_lan_desk_url(array('tab' => 'report', 'range' => $bounds['range'], 'from' => $bounds['from'], 'to' => $bounds['to'], 'export' => 'pdf')), 'thanh_lan_report');
     $book = wp_nonce_url(thanh_lan_desk_url(array('tab' => 'report', 'export' => 'workbook')), 'thanh_lan_report');
@@ -380,12 +500,24 @@ function thanh_lan_report_render() {
     echo '<a class="primary" href="' . esc_url($excel) . '">Tải Excel lead</a>';
     echo '<a class="primary" href="' . esc_url($book) . '">Excel toàn bộ lead</a></p>';
     echo '<p class="desk-hint">File Excel nằm trên website, chỉ tải khi chị đã đăng nhập trang này. File chưa được đưa lên Google Drive của ' . esc_html(thanh_lan_report_email()) . '. Sáng thứ Hai lúc 7:00, hộp thư đó nhận báo cáo tuần vừa rồi, kèm PDF và Excel.</p>';
-    echo '<h2>Doanh thu theo ngày</h2><div class="desk-table"><table><thead><tr><th>Ngày</th><th>Doanh thu</th></tr></thead><tbody>';
+    echo '<h2>Bảng doanh thu</h2><div class="desk-table"><table><thead><tr><th>Ngày</th><th>Doanh thu</th><th>Ghi chú</th></tr></thead><tbody>';
+    $shown_days = 0;
     foreach ($data['days'] as $day => $amount) {
+        if ((float) $amount <= 0) {
+            continue;
+        }
+        $shown_days++;
         $stamp = DateTimeImmutable::createFromFormat('Y-m-d', $day, thanh_lan_report_zone());
-        echo '<tr><td>' . esc_html($stamp ? $stamp->format('d/m/Y') : $day) . '</td><td>' . esc_html(thanh_lan_report_money($amount)) . '</td></tr>';
+        $is_peak = $day === $focus['peak_key'];
+        echo '<tr' . ($is_peak ? ' class="desk-peak"' : '') . '><td>' . esc_html($stamp ? $stamp->format('d/m/Y') : $day) . '</td><td>' . esc_html(thanh_lan_report_money($amount)) . '</td><td>' . ($is_peak ? 'Cao nhất' : '') . '</td></tr>';
+    }
+    if (!$shown_days) {
+        echo '<tr><td colspan="3">Chưa có đơn trong khoảng này.</td></tr>';
     }
     echo '</tbody></table></div>';
+    if ($focus['quiet'] > 0) {
+        echo '<p class="desk-hint">' . esc_html((string) $focus['quiet']) . ' ngày trong khoảng này chưa phát sinh đơn.</p>';
+    }
     echo '<h2>Lead trong khoảng này</h2>';
     if (!$data['lead_rows']) {
         echo '<p>Chưa có lead.</p>';
@@ -473,19 +605,27 @@ function thanh_lan_mail_weekly_pack($key = '') {
     foreach ($data['lead_rows'] as $row) {
         $rows[] = $row;
     }
-    file_put_contents($pdf, thanh_lan_pdf_bytes(thanh_lan_report_lines($data)));
+    file_put_contents($pdf, thanh_lan_pdf_report($data));
     file_put_contents($xls, thanh_lan_report_excel($rows));
     thanh_lan_report_write_workbook();
     $email = thanh_lan_report_email();
     $subject = 'Báo cáo Thanh Lan Spa tuần ' . $bounds['start']->format('d/m') . ' - ' . $bounds['end']->format('d/m/Y');
+    $focus = thanh_lan_report_focus($data);
     $body = '<p>Chào chị,</p>';
-    $body .= '<p>Báo cáo tuần ' . esc_html($bounds['start']->format('d/m/Y')) . ' - ' . esc_html($bounds['end']->format('d/m/Y')) . '.</p><ul>';
-    $body .= '<li>Doanh thu: ' . esc_html(thanh_lan_report_money($data['total'])) . '</li>';
-    $body .= '<li>Số đơn: ' . esc_html((string) $data['count']) . '</li>';
-    $body .= '<li>Trung bình mỗi đơn: ' . esc_html(thanh_lan_report_money($data['average'])) . '</li>';
-    $body .= '<li>Lead tư vấn: ' . esc_html((string) $data['lead_count']) . '</li></ul>';
-    $body .= '<p>File PDF là báo cáo đúng số liệu trên bảng điều khiển. File Excel là lead trong tuần.</p>';
-    $body .= '<p>Đơn đang xử lý, tạm giữ và hoàn thành. Đơn hủy không cộng.</p>';
+    $body .= '<p>Báo cáo tuần <strong>' . esc_html($bounds['start']->format('d/m/Y')) . ' - ' . esc_html($bounds['end']->format('d/m/Y')) . '</strong>.</p>';
+    $body .= '<table cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:560px">';
+    $body .= '<tr style="background:#1e88c4;color:#fff"><td colspan="2"><strong>Tổng quan</strong></td></tr>';
+    $body .= '<tr style="background:#fff7fa"><td>Doanh thu</td><td><strong style="color:#e84c7c">' . esc_html(thanh_lan_report_money($data['total'])) . '</strong></td></tr>';
+    $body .= '<tr><td>Số đơn</td><td>' . esc_html((string) $data['count']) . '</td></tr>';
+    $body .= '<tr><td>Trung bình mỗi đơn</td><td>' . esc_html(thanh_lan_report_money($data['average'])) . '</td></tr>';
+    $lead_color = $data['lead_count'] > 0 ? '#1d6b3a' : '#9a6208';
+    $body .= '<tr><td>Lead tư vấn</td><td><strong style="color:' . $lead_color . '">' . esc_html((string) $data['lead_count']) . '</strong></td></tr>';
+    $body .= '</table>';
+    if ($focus['peak_key'] !== '') {
+        $peak_stamp = DateTimeImmutable::createFromFormat('Y-m-d', $focus['peak_key'], thanh_lan_report_zone());
+        $body .= '<p>Ngày cao nhất: <strong>' . esc_html($peak_stamp ? $peak_stamp->format('d/m/Y') : $focus['peak_key']) . '</strong>, ' . esc_html(thanh_lan_report_money($focus['peak'])) . '.</p>';
+    }
+    $body .= '<p>File PDF có biểu đồ và bảng cùng số liệu này. File Excel là lead trong tuần. Đơn đang xử lý, tạm giữ và hoàn thành được tính. Đơn hủy không cộng.</p>';
     add_filter('wp_mail_content_type', 'thanh_lan_report_mail_html');
     $sent = wp_mail($email, $subject, $body, array(), array($pdf, $xls));
     remove_filter('wp_mail_content_type', 'thanh_lan_report_mail_html');
