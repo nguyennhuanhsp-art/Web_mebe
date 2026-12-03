@@ -19,7 +19,7 @@ add_action('wp_enqueue_scripts', function () {
         null
     );
     wp_enqueue_style('thanh-lan-site', get_template_directory_uri() . '/assets/site.css', array('thanh-lan-fonts'), '1.9.5');
-    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.5.0');
+    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.5.1');
     wp_enqueue_script('thanh-lan-site', get_template_directory_uri() . '/assets/site.js', array(), '1.8.2', true);
     wp_localize_script('thanh-lan-site', 'thanhLanLead', array(
         'ajax' => admin_url('admin-ajax.php'),
@@ -673,6 +673,98 @@ add_action('add_meta_boxes', function () {
     }
 }, 1);
 
+function thanh_lan_waybill_panel($order_id) {
+    static $shown = array();
+    $order_id = absint($order_id);
+    if (!$order_id || isset($shown[$order_id]) || !function_exists('wc_get_order')) {
+        return;
+    }
+    $order = wc_get_order($order_id);
+    if (!$order) {
+        return;
+    }
+    $shown[$order_id] = true;
+    $note = get_transient('thanh_lan_waybill_note_' . get_current_user_id());
+    if (is_string($note) && $note !== '') {
+        delete_transient('thanh_lan_waybill_note_' . get_current_user_id());
+        echo '<p class="thanh-lan-waybill-note">' . esc_html($note) . '</p>';
+    }
+    echo '<div class="thanh-lan-waybill">';
+    foreach (array('ghtk' => 'GHTK', 'ghn' => 'GHN') as $carrier => $label) {
+        $meta = $carrier === 'ghn' ? '_ghn_code' : '_ghtk_code';
+        $code = (string) $order->get_meta($meta);
+        if ($code === '') {
+            $code = (string) get_post_meta($order_id, $meta, true);
+        }
+        echo '<p><strong>' . esc_html($label) . '</strong><br />';
+        if ($code !== '') {
+            echo 'Mã vận đơn: <strong>' . esc_html($code) . '</strong>';
+        } else {
+            echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+            wp_nonce_field('thanh_lan_waybill');
+            echo '<input type="hidden" name="action" value="thanh_lan_waybill" />';
+            echo '<input type="hidden" name="order_id" value="' . esc_attr((string) $order_id) . '" />';
+            echo '<input type="hidden" name="carrier" value="' . esc_attr($carrier) . '" />';
+            echo '<button type="submit" class="button button-primary">Tạo vận đơn ' . esc_html($label) . '</button>';
+            echo '</form>';
+        }
+        echo '</p>';
+    }
+    echo '</div>';
+}
+
+add_action('svw_woocommerce_shipping_actions_start', 'thanh_lan_waybill_panel');
+
+add_action('add_meta_boxes', function () {
+    if (!function_exists('wc_get_page_screen_id')) {
+        return;
+    }
+    add_meta_box('thanh_lan_waybill', 'GHTK và GHN', function ($post_or_order) {
+        $id = ($post_or_order instanceof WC_Order) ? $post_or_order->get_id() : (is_object($post_or_order) ? (int) $post_or_order->ID : 0);
+        thanh_lan_waybill_panel($id);
+    }, array('shop_order', wc_get_page_screen_id('shop-order')), 'side', 'high');
+}, 30);
+
+add_action('admin_post_thanh_lan_waybill', function () {
+    if (!current_user_can('edit_shop_orders') && !current_user_can('manage_woocommerce')) {
+        wp_die('Chị chưa có quyền tạo vận đơn.');
+    }
+    check_admin_referer('thanh_lan_waybill');
+    $order_id = isset($_POST['order_id']) ? absint(wp_unslash($_POST['order_id'])) : 0;
+    $carrier = isset($_POST['carrier']) ? sanitize_key(wp_unslash($_POST['carrier'])) : '';
+    $order = $order_id ? wc_get_order($order_id) : false;
+    $back = $order ? $order->get_edit_order_url() : admin_url();
+    if (!$order || !in_array($carrier, array('ghtk', 'ghn'), true) || !function_exists('thanh_lan_desk_push_ghtk')) {
+        wp_safe_redirect($back);
+        exit;
+    }
+    $result = $carrier === 'ghn' ? thanh_lan_desk_push_ghn($order) : thanh_lan_desk_push_ghtk($order);
+    $message = is_wp_error($result) ? $result->get_error_message() : ('Đã tạo vận đơn ' . strtoupper($carrier) . ': ' . $result);
+    set_transient('thanh_lan_waybill_note_' . get_current_user_id(), $message, MINUTE_IN_SECONDS);
+    wp_safe_redirect($back);
+    exit;
+});
+
+add_action('admin_head', function () {
+    $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+    if (!$screen || (strpos((string) $screen->id, 'shop_order') === false && strpos((string) $screen->id, 'woocommerce_page_wc-orders') === false)) {
+        return;
+    }
+    echo '<style>#woocommerce-shipping-actions .svw-create-order,#woocommerce-shipping-actions .cd-popup,#woocommerce-shipping-actions .svw-exits{display:none !important}.thanh-lan-waybill p{margin:0 0 12px}.thanh-lan-waybill .button{margin-top:6px}.thanh-lan-waybill-note{padding:8px 10px;background:#f3f8fc;border-radius:8px}</style>';
+});
+
+add_action('woocommerce_review_order_before_submit', function () {
+    if (!function_exists('WC') || !WC()->cart) {
+        return;
+    }
+    $ship = (float) WC()->cart->get_shipping_total();
+    $total = (float) WC()->cart->get_total('edit');
+    echo '<div class="checkout-pay-summary">';
+    echo '<p><span>Phí vận chuyển</span><strong>' . ($ship > 0 ? wp_kses_post(wc_price($ship)) : 'Miễn phí') . '</strong></p>';
+    echo '<p><span>Tổng thanh toán</span><strong>' . wp_kses_post(wc_price($total)) . '</strong></p>';
+    echo '</div>';
+});
+
 function thanh_lan_ghtk_fee($package) {
     if (!defined('SVW_API_GHTK_URL') || !class_exists('SVW_Ultility')) {
         return 0;
@@ -742,7 +834,7 @@ add_filter('gettext', function ($translated, $text, $domain) {
         'View cart' => 'Xem giỏ hàng',
         'Cart' => 'Giỏ hàng',
         'Checkout' => 'Thanh toán',
-        'Place order' => 'Đặt hàng',
+        'Place order' => 'Đặt đơn ngay',
         'Proceed to checkout' => 'Đến trang thanh toán',
         'Update cart' => 'Cập nhật giỏ',
         'Subtotal' => 'Tạm tính',

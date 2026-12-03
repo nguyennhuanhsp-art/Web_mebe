@@ -284,6 +284,21 @@ Text Domain: thanh-lan
   border-radius: 12px;
 }
 .woocommerce-checkout #payment div.payment_box::before { display: none; }
+.woocommerce-checkout .checkout-pay-summary {
+  margin: 0 18px 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff7fa;
+}
+.woocommerce-checkout .checkout-pay-summary p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+.woocommerce-checkout .checkout-pay-summary p:last-child { margin-bottom: 0; font-size: 1.05rem; }
 .woocommerce-checkout #payment div.form-row.place-order {
   display: flex;
   flex-direction: column;
