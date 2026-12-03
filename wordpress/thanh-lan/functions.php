@@ -19,8 +19,8 @@ add_action('wp_enqueue_scripts', function () {
         null
     );
     wp_enqueue_style('thanh-lan-site', get_template_directory_uri() . '/assets/site.css', array('thanh-lan-fonts'), '1.9.6');
-    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.5.2');
-    wp_enqueue_script('thanh-lan-site', get_template_directory_uri() . '/assets/site.js', array(), '1.8.2', true);
+    wp_enqueue_style('thanh-lan', get_stylesheet_uri(), array('thanh-lan-site'), '1.5.3');
+    wp_enqueue_script('thanh-lan-site', get_template_directory_uri() . '/assets/site.js', array(), '1.8.3', true);
     wp_localize_script('thanh-lan-site', 'thanhLanLead', array(
         'ajax' => admin_url('admin-ajax.php'),
         'nonce' => wp_create_nonce('thanh_lan_lead'),
@@ -379,6 +379,7 @@ add_filter('woocommerce_cart_shipping_packages', function ($packages) {
     $payment = (function_exists('WC') && WC()->session) ? (string) WC()->session->get('chosen_payment_method') : '';
     foreach ($packages as $index => $package) {
         $packages[$index]['thanh_lan_payment'] = $payment;
+        $packages[$index]['thanh_lan_ship_label'] = 'tam-tinh';
     }
     return $packages;
 });
@@ -458,13 +459,28 @@ add_filter('woocommerce_package_rates', function ($rates, $package) {
         }
         if ($prepaid) {
             thanh_lan_make_rate_free($rate);
+        } elseif (method_exists($rate, 'set_label')) {
+            $rate->set_label('Phí ship tạm tính theo đơn vị vận chuyển');
         }
         $carriers[$rate_id] = $rate;
+    }
+    if (count($carriers) > 1) {
+        $kept_id = '';
+        foreach ($carriers as $rate_id => $rate) {
+            if ((float) $rate->get_cost() > 0) {
+                $kept_id = $rate_id;
+                break;
+            }
+            if ($kept_id === '') {
+                $kept_id = $rate_id;
+            }
+        }
+        $carriers = array($kept_id => $carriers[$kept_id]);
     }
     if ($prepaid && !$carriers) {
         $meta = thanh_lan_ghtk_route_meta($package);
         if ($meta) {
-            $rate = new WC_Shipping_Rate('thanh_lan_ghtk_free', 'GHTK — miễn phí', 0, array(), 'svw_shipping_ghtk');
+            $rate = new WC_Shipping_Rate('thanh_lan_ghtk_free', 'Phí ship tạm tính theo đơn vị vận chuyển — miễn phí', 0, array(), 'svw_shipping_ghtk');
             foreach ($meta as $key => $value) {
                 $rate->add_meta_data($key, $value);
             }
@@ -474,7 +490,7 @@ add_filter('woocommerce_package_rates', function ($rates, $package) {
     if (!$prepaid && !$carriers) {
         $fee = thanh_lan_ghtk_fee($package);
         if ($fee > 0) {
-            $rate = new WC_Shipping_Rate('thanh_lan_ghtk', 'GHTK — cước theo địa chỉ', $fee, array(), 'svw_shipping_ghtk');
+            $rate = new WC_Shipping_Rate('thanh_lan_ghtk', 'Phí ship tạm tính theo đơn vị vận chuyển', $fee, array(), 'svw_shipping_ghtk');
             foreach (thanh_lan_ghtk_route_meta($package) as $key => $value) {
                 $rate->add_meta_data($key, $value);
             }
@@ -617,8 +633,7 @@ function thanh_lan_make_rate_free($rate) {
     if (method_exists($rate, 'set_taxes')) {
         $rate->set_taxes(array());
     }
-    $method = method_exists($rate, 'get_method_id') ? $rate->get_method_id() : '';
-    $label = (strpos((string) $method, 'ghn') !== false) ? 'Giao Hàng Nhanh — miễn phí' : 'GHTK — miễn phí';
+    $label = 'Phí ship tạm tính theo đơn vị vận chuyển — miễn phí';
     if (method_exists($rate, 'set_label')) {
         $rate->set_label($label);
     }
@@ -753,18 +768,6 @@ add_action('admin_head', function () {
     echo '<style>#woocommerce-shipping-actions .svw-create-order,#woocommerce-shipping-actions .cd-popup,#woocommerce-shipping-actions .svw-exits{display:none !important}.thanh-lan-waybill p{margin:0 0 12px}.thanh-lan-waybill .button{margin-top:6px}.thanh-lan-waybill-note{padding:8px 10px;background:#f3f8fc;border-radius:8px}</style>';
 });
 
-add_action('woocommerce_review_order_before_submit', function () {
-    if (!function_exists('WC') || !WC()->cart) {
-        return;
-    }
-    $ship = (float) WC()->cart->get_shipping_total();
-    $total = (float) WC()->cart->get_total('edit');
-    echo '<div class="checkout-pay-summary">';
-    echo '<p><span>Phí vận chuyển</span><strong>' . ($ship > 0 ? wp_kses_post(wc_price($ship)) : 'Miễn phí') . '</strong></p>';
-    echo '<p><span>Tổng thanh toán</span><strong>' . wp_kses_post(wc_price($total)) . '</strong></p>';
-    echo '</div>';
-});
-
 function thanh_lan_ghtk_fee($package) {
     if (!defined('SVW_API_GHTK_URL') || !class_exists('SVW_Ultility')) {
         return 0;
@@ -834,7 +837,7 @@ add_filter('gettext', function ($translated, $text, $domain) {
         'View cart' => 'Xem giỏ hàng',
         'Cart' => 'Giỏ hàng',
         'Checkout' => 'Thanh toán',
-        'Place order' => 'Đặt đơn ngay',
+        'Place order' => 'Tiếp Tục Đặt Đơn',
         'Proceed to checkout' => 'Đến trang thanh toán',
         'Update cart' => 'Cập nhật giỏ',
         'Subtotal' => 'Tạm tính',

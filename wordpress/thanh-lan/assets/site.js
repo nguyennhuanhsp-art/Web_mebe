@@ -301,7 +301,7 @@ if (pickMore) {
     "Return to Cart": "Về giỏ hàng",
     "Your cart is empty": "Giỏ hàng đang trống",
     "Return to shop": "Về cửa hàng",
-    "Place Order": "Đặt hàng",
+    "Place Order": "Tiếp Tục Đặt Đơn",
     "CART TOTALS": "Tạm tính",
     "Cart totals": "Tạm tính",
     "First name": "Tên",
