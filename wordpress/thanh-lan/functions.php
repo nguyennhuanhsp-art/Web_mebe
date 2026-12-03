@@ -894,6 +894,10 @@ add_action('wp_head', function () {
     echo '<meta name="twitter:image" content="' . esc_url($share) . '" />' . "\n";
 }, 1);
 
+$thanh_lan_report = get_template_directory() . '/report.php';
+if (is_readable($thanh_lan_report)) {
+    require_once $thanh_lan_report;
+}
 require_once get_template_directory() . '/shop-desk.php';
 
 if (!defined('ABSPATH')) {

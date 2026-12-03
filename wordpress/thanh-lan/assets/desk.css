@@ -92,7 +92,22 @@ td img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
 .desk-photo img { width: 160px; height: auto; border-radius: 12px; }
 .desk-login { max-width: 440px; margin: 24px auto; }
 .desk-login button { margin-top: 8px; }
-.desk-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+.desk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.desk-range { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 0 0 16px; }
+.desk-range form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.desk-range a, .desk-range button {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 8px 14px;
+  text-decoration: none;
+  font-weight: 700;
+  cursor: pointer;
+}
+.desk-range a.on, .desk-range button.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+.desk-range label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; color: var(--ink); }
+.desk-range input[type="date"] { border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: #fff; }
 .desk-stats article { background: #f7fbfe; border-radius: 14px; padding: 14px; }
 .desk-stats span { display: block; color: #738496; font-size: 0.88rem; }
 .desk-stats strong { color: var(--ink); font-size: 1.25rem; }

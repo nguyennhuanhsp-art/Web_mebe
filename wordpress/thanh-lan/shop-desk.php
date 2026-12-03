@@ -81,6 +81,9 @@ add_action('template_redirect', function () {
     if (function_exists('thanh_lan_desk_handle')) {
         thanh_lan_desk_handle();
     }
+    if (isset($_GET['export']) && function_exists('thanh_lan_report_download') && thanh_lan_desk_can()) {
+        thanh_lan_report_download();
+    }
     thanh_lan_desk_screen();
     exit;
 }, 0);
@@ -592,7 +595,7 @@ function thanh_lan_desk_screen() {
     nocache_headers();
     header('X-Robots-Tag: noindex, nofollow', true);
     header('Content-Type: text/html; charset=' . get_bloginfo('charset'));
-    $css = get_template_directory_uri() . '/assets/desk.css?v=7';
+    $css = get_template_directory_uri() . '/assets/desk.css?v=8';
     $titles = array(
         'login' => 'Đăng nhập quản lý',
         'overview' => 'Tổng quan',
@@ -898,54 +901,11 @@ function thanh_lan_desk_order_card($order) {
 }
 
 function thanh_lan_desk_report_view() {
-    if (!function_exists('wc_get_orders')) {
-        echo '<p>Cửa hàng chưa sẵn sàng.</p>';
+    if (function_exists('thanh_lan_report_render')) {
+        thanh_lan_report_render();
         return;
     }
-    $since = time() - (30 * DAY_IN_SECONDS);
-    $orders = wc_get_orders(array(
-        'limit' => 300,
-        'status' => array('processing', 'completed', 'on-hold'),
-        'date_created' => wp_date('Y-m-d', $since) . '...' . wp_date('Y-m-d'),
-        'orderby' => 'date',
-        'order' => 'DESC',
-        'return' => 'objects',
-    ));
-    $total = 0;
-    $count = 0;
-    $days = array();
-    for ($i = 6; $i >= 0; $i--) {
-        $key = wp_date('Y-m-d', time() - ($i * DAY_IN_SECONDS));
-        $days[$key] = 0;
-    }
-    foreach ($orders as $order) {
-        $count++;
-        $total += (float) $order->get_total();
-        $created = $order->get_date_created();
-        if ($created) {
-            $key = $created->date_i18n('Y-m-d');
-            if (isset($days[$key])) {
-                $days[$key] += (float) $order->get_total();
-            }
-        }
-    }
-    $avg = $count ? $total / $count : 0;
-    echo '<section class="desk-card"><h1>Doanh thu 30 ngày</h1>';
-    echo '<div class="desk-stats">';
-    echo '<article><span>Doanh thu</span><strong>' . esc_html(thanh_lan_desk_money($total)) . '</strong></article>';
-    echo '<article><span>Số đơn</span><strong>' . esc_html((string) $count) . '</strong></article>';
-    echo '<article><span>Trung bình mỗi đơn</span><strong>' . esc_html(thanh_lan_desk_money($avg)) . '</strong></article>';
-    echo '</div>';
-    echo '<p>Tính đơn đang xử lý, tạm giữ và hoàn thành. Đơn hủy không cộng vào.</p>';
-    echo '<h2>7 ngày gần nhất</h2><div class="desk-table"><table><thead><tr><th>Ngày</th><th>Doanh thu</th></tr></thead><tbody>';
-    foreach ($days as $day => $amount) {
-        echo '<tr><td>' . esc_html(wp_date('d/m/Y', strtotime($day . ' 12:00:00'))) . '</td><td>' . esc_html(thanh_lan_desk_money($amount)) . '</td></tr>';
-    }
-    echo '</tbody></table></div>';
-    if (count($orders) >= 300) {
-        echo '<p>Bảng này lấy 300 đơn mới nhất trong 30 ngày.</p>';
-    }
-    echo '</section>';
+    echo '<p>Báo cáo chưa sẵn sàng.</p>';
 }
 
 
@@ -974,7 +934,8 @@ function thanh_lan_desk_overview() {
     echo '<article><span>Đơn 30 ngày</span><strong>' . esc_html((string) $orders) . '</strong></article>';
     echo '<article><span>Sản phẩm đang hiện</span><strong>' . esc_html((string) $published) . '</strong></article>';
     echo '</div>';
-    echo '<p class="desk-actions"><a class="primary" href="' . esc_url(thanh_lan_desk_url(array('tab' => 'product'))) . '">Thêm sản phẩm</a></p>';
+    echo '<p class="desk-actions"><a class="primary" href="' . esc_url(thanh_lan_desk_url(array('tab' => 'product'))) . '">Thêm sản phẩm</a>';
+    echo '<a class="primary" href="' . esc_url(thanh_lan_desk_url(array('tab' => 'report'))) . '">Xem báo cáo theo thời gian</a></p>';
     echo '<p class="desk-hint">Bài Kiến thức soạn trong WordPress để dùng đủ ảnh, bảng và định dạng.</p>';
     echo '</section>';
 }
