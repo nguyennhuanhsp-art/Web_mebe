@@ -449,30 +449,39 @@ add_filter('woocommerce_package_rates', function ($rates, $package) {
         $payment = (string) WC()->session->get('chosen_payment_method');
     }
     $prepaid = ($payment === 'bacs');
+    $carriers = array();
     foreach ($rates as $rate_id => $rate) {
         $method = $rate->get_method_id();
         $is_carrier = in_array($method, array('svw_shipping_ghn', 'svw_ghn', 'svw_shipping_ghtk', 'svw_ghtk'), true);
-        if ($prepaid) {
-            if ($method !== 'free_shipping') {
-                unset($rates[$rate_id]);
-            }
+        if (!$is_carrier) {
             continue;
         }
-        if (!$is_carrier) {
-            unset($rates[$rate_id]);
+        if ($prepaid) {
+            thanh_lan_make_rate_free($rate);
+        }
+        $carriers[$rate_id] = $rate;
+    }
+    if ($prepaid && !$carriers) {
+        $meta = thanh_lan_ghtk_route_meta($package);
+        if ($meta) {
+            $rate = new WC_Shipping_Rate('thanh_lan_ghtk_free', 'GHTK — miễn phí', 0, array(), 'svw_shipping_ghtk');
+            foreach ($meta as $key => $value) {
+                $rate->add_meta_data($key, $value);
+            }
+            $carriers['thanh_lan_ghtk_free'] = $rate;
         }
     }
-    if (!$prepaid && !$rates) {
+    if (!$prepaid && !$carriers) {
         $fee = thanh_lan_ghtk_fee($package);
         if ($fee > 0) {
             $rate = new WC_Shipping_Rate('thanh_lan_ghtk', 'GHTK — cước theo địa chỉ', $fee, array(), 'svw_shipping_ghtk');
             foreach (thanh_lan_ghtk_route_meta($package) as $key => $value) {
                 $rate->add_meta_data($key, $value);
             }
-            $rates['thanh_lan_ghtk'] = $rate;
+            $carriers['thanh_lan_ghtk'] = $rate;
         }
     }
-    return $rates;
+    return $carriers;
 }, 100, 2);
 add_filter('woocommerce_shipping_package_name', function () {
     return 'Đơn vị giao hàng';
@@ -535,9 +544,6 @@ function thanh_lan_ghtk_route_meta($package) {
     if ($weight <= 0) {
         $weight = 0.3;
     }
-    if (get_option('woocommerce_weight_unit') !== 'g') {
-        $weight = $weight * 1000;
-    }
     return array(
         'pick_province' => $from_province,
         'pick_district' => $from_district,
@@ -582,9 +588,6 @@ function thanh_lan_repair_carrier_meta($order) {
     if ($weight <= 0) {
         $weight = 0.3;
     }
-    if (get_option('woocommerce_weight_unit') !== 'g') {
-        $weight = $weight * 1000;
-    }
     $changed = false;
     foreach ($order->get_items('shipping') as $item) {
         $current = (float) $item->get_meta('total_weight');
@@ -603,6 +606,72 @@ function thanh_lan_repair_carrier_meta($order) {
     }
     return $changed;
 }
+
+function thanh_lan_make_rate_free($rate) {
+    if (!is_object($rate)) {
+        return;
+    }
+    if (method_exists($rate, 'set_cost')) {
+        $rate->set_cost(0);
+    }
+    if (method_exists($rate, 'set_taxes')) {
+        $rate->set_taxes(array());
+    }
+    $method = method_exists($rate, 'get_method_id') ? $rate->get_method_id() : '';
+    $label = (strpos((string) $method, 'ghn') !== false) ? 'Giao Hàng Nhanh — miễn phí' : 'GHTK — miễn phí';
+    if (method_exists($rate, 'set_label')) {
+        $rate->set_label($label);
+    }
+}
+
+function thanh_lan_connect_prepaid_carrier($order) {
+    if (!is_object($order) || !method_exists($order, 'get_payment_method') || $order->get_payment_method() !== 'bacs') {
+        return false;
+    }
+    $changed = false;
+    if (!$order->get_items('shipping')) {
+        $item = new WC_Order_Item_Shipping();
+        $item->set_method_id('svw_shipping_ghtk');
+        $item->set_method_title('GHTK — miễn phí');
+        $item->set_total(0);
+        $order->add_item($item);
+        $changed = true;
+    }
+    foreach ($order->get_items('shipping') as $item) {
+        $method = (string) $item->get_method_id();
+        if (strpos($method, 'ghn') !== false || strpos($method, 'ghtk') !== false) {
+            continue;
+        }
+        $item->set_method_id('svw_shipping_ghtk');
+        $item->set_method_title('GHTK — miễn phí');
+        $item->set_total(0);
+        $item->save();
+        $changed = true;
+    }
+    thanh_lan_repair_carrier_meta($order);
+    if ($changed) {
+        $order->set_shipping_total(0);
+        $order->save();
+    }
+    return $changed;
+}
+
+add_action('add_meta_boxes', function () {
+    if (!is_admin() || !function_exists('wc_get_order')) {
+        return;
+    }
+    $id = isset($_GET['id']) ? absint(wp_unslash($_GET['id'])) : 0;
+    if (!$id && isset($_GET['post'])) {
+        $id = absint(wp_unslash($_GET['post']));
+    }
+    if (!$id) {
+        return;
+    }
+    $order = wc_get_order($id);
+    if ($order) {
+        thanh_lan_connect_prepaid_carrier($order);
+    }
+}, 1);
 
 function thanh_lan_ghtk_fee($package) {
     if (!defined('SVW_API_GHTK_URL') || !class_exists('SVW_Ultility')) {
