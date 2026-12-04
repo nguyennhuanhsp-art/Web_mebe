@@ -533,13 +533,17 @@ function thanh_lan_desk_ship_order() {
     if (!$order) {
         thanh_lan_desk_redirect(array('tab' => 'orders', 'notice' => 'missing'));
     }
-    $meta_key = $carrier === 'ghn' ? '_ghn_code' : '_ghtk_code';
-    $existing = (string) $order->get_meta($meta_key);
-    if ($existing === '') {
-        $existing = (string) get_post_meta($id, $meta_key, true);
+    $ghtk_code = (string) $order->get_meta('_ghtk_code');
+    if ($ghtk_code === '') {
+        $ghtk_code = (string) get_post_meta($id, '_ghtk_code', true);
     }
-    if ($existing !== '') {
-        thanh_lan_desk_flash('Đơn này đã có mã ' . strtoupper($carrier) . ': ' . $existing);
+    $ghn_code = (string) $order->get_meta('_ghn_code');
+    if ($ghn_code === '') {
+        $ghn_code = (string) get_post_meta($id, '_ghn_code', true);
+    }
+    if ($ghtk_code !== '' || $ghn_code !== '') {
+        $existing = $carrier === 'ghn' && $ghn_code !== '' ? $ghn_code : ($ghtk_code !== '' ? $ghtk_code : $ghn_code);
+        thanh_lan_desk_flash('Đơn này đã có mã vận đơn: ' . $existing);
         thanh_lan_desk_redirect(array('tab' => 'orders', 'notice' => 'shipped'));
     }
     $result = $carrier === 'ghn' ? thanh_lan_desk_push_ghn($order) : thanh_lan_desk_push_ghtk($order);
@@ -597,7 +601,7 @@ function thanh_lan_desk_screen() {
     nocache_headers();
     header('X-Robots-Tag: noindex, nofollow', true);
     header('Content-Type: text/html; charset=' . get_bloginfo('charset'));
-    $css = get_template_directory_uri() . '/assets/desk.css?v=10';
+    $css = get_template_directory_uri() . '/assets/desk.css?v=11';
     $titles = array(
         'login' => 'Đăng nhập quản lý',
         'overview' => 'Tổng quan',
@@ -898,16 +902,15 @@ function thanh_lan_desk_order_card($order, $saved_id = 0) {
         echo '<p class="desk-code">Mã vận đơn GHN: <strong>' . esc_html($ghn) . '</strong></p>';
         echo '<p class="desk-hint">GHN đã nhận đơn. Shipper đến spa lấy hàng theo mã này.</p>';
     }
-    if ($ghtk === '' || $ghn === '') {
-        echo '<form method="post" action="' . esc_url(thanh_lan_desk_url()) . '">';
-        wp_nonce_field('thanh_lan_desk', 'thanh_lan_desk_nonce');
-        echo '<input type="hidden" name="desk_action" value="ship_order" /><input type="hidden" name="order_id" value="' . esc_attr((string) $order->get_id()) . '" />';
-        echo '<p class="desk-hint">Chọn đơn vị đến lấy hàng.</p>';
-        echo '<label class="check"><input type="radio" name="carrier" value="ghtk"' . checked($carrier, 'ghtk', false) . ' /> GHTK</label>';
-        echo '<label class="check"><input type="radio" name="carrier" value="ghn"' . checked($carrier, 'ghn', false) . ' /> Giao Hàng Nhanh</label>';
-        echo '<button class="primary" type="submit">Xác nhận và gửi đơn</button>';
-        echo '</form>';
-    }
+    $sent = ($ghtk !== '' || $ghn !== '');
+    echo '<form class="' . ($sent ? 'is-locked' : '') . '" method="post" action="' . esc_url(thanh_lan_desk_url()) . '">';
+    wp_nonce_field('thanh_lan_desk', 'thanh_lan_desk_nonce');
+    echo '<input type="hidden" name="desk_action" value="ship_order" /><input type="hidden" name="order_id" value="' . esc_attr((string) $order->get_id()) . '" />';
+    echo '<p class="desk-hint">' . ($sent ? 'Đơn đã có mã vận đơn.' : 'Chọn đơn vị đến lấy hàng.') . '</p>';
+    echo '<label class="check"><input type="radio" name="carrier" value="ghtk"' . checked($carrier, 'ghtk', false) . ($sent ? ' disabled' : '') . ' /> GHTK</label>';
+    echo '<label class="check"><input type="radio" name="carrier" value="ghn"' . checked($carrier, 'ghn', false) . ($sent ? ' disabled' : '') . ' /> Giao Hàng Nhanh</label>';
+    echo '<button class="primary" type="submit"' . ($sent ? ' disabled' : '') . '>Xác nhận và gửi đơn</button>';
+    echo '</form>';
     echo '</section></article>';
 }
 

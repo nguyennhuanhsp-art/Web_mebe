@@ -164,6 +164,13 @@ tr.desk-peak td { font-weight: 700; color: var(--ink); }
 .desk-order h2 { font-size: 0.92rem; margin: 0 0 6px; }
 .desk-order-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; }
 .desk-ship { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.desk-ship form.is-locked { opacity: 0.45; }
+.desk-ship form.is-locked button,
+.desk-ship button:disabled {
+  background: #b7c3ce;
+  color: #fff;
+  cursor: not-allowed;
+}
 .desk-code { background: #e8f7ee; color: #1d6b3a; border-radius: 12px; padding: 10px 12px; }
 .desk-list span { color: var(--ink); font-weight: 600; }
 .desk-list { margin: 0; padding-left: 18px; }
