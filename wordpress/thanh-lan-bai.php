@@ -134,7 +134,7 @@ foreach ($services as $item) {
 }
 
 $front = '<section class="hero"><div class="wrap hero-grid"><div><p class="kicker">Thanh Lan Spa</p><h1>Chăm mẹ và bé trước và sau sinh</h1>'
-    . '<p class="lead">Tô Thị Lan và đội ngũ đồng hành cùng mẹ bầu, mẹ sau sinh và bé. Cơ sở có mặt tại 4 chi nhánh Bệnh viện Đa khoa Xuyên Á.</p>'
+    . '<p class="lead">Ms. Tô Lan và đội ngũ đồng hành cùng mẹ bầu, mẹ sau sinh và bé. Cơ sở có mặt tại 4 chi nhánh Bệnh viện Đa khoa Xuyên Á.</p>'
     . '<div class="actions"><a class="btn" href="' . esc_url($u('dich-vu/')) . '">Xem Dịch Vụ</a><a class="btn light" href="' . esc_url($u('tu-van/')) . '">Nhận tư vấn</a></div>'
     . '<div class="facts"><article><strong>Gần 10 năm</strong><span>Kinh nghiệm mẹ và bé, từ 2018</span></article><article><strong>20.000+</strong><span>Em bé và bà mẹ đã đồng hành</span></article><article><strong>4 chi nhánh</strong><span>Trong bệnh viện Xuyên Á</span></article></div></div>'
     . '<figure class="frame"><div class="hero-slides">'
@@ -214,7 +214,7 @@ $pages['thong-tac-tia-sua'] = '<section class="page-hero"><div class="wrap split
 
 $pages['giam-eo'] = '<section class="page-hero"><div class="wrap split"><div><p class="crumbs"><a href="' . esc_url($home) . '">Trang chủ</a> / <a href="' . esc_url($u('dich-vu/')) . '">Dịch Vụ</a> / Giảm eo sau sinh</p>'
     . '<p class="kicker">Dịch Vụ</p><h1>Giảm eo sau sinh</h1><p class="lead">Lấy lại dáng bằng động tác nhẹ và massage vùng eo, không xâm lấn, không hứa một số đo sau vài buổi.</p><p class="price">Báo giá khi tư vấn</p>'
-    . '<p>Mẹ bắt đầu khi vết mổ đã liền và người nhà thấy mẹ đi lại thoải mái. Kỹ thuật viên xem eo, lưng và cách mẹ đang thở trước khi chọn động tác. Bụng mổ chưa được đè.</p>'
+    . '<p>Mẹ bắt đầu khi vết mổ đã liền và người nhà thấy mẹ đi lại thoải mái. Kỹ thuật viên xem eo, lưng và cách mẹ đang thở trước khi chọn động tác. Sinh mổ chưa được dùng ngay, cần có sự theo dõi và tư vấn của kỹ thuật viên.</p>'
     . '<p>Thư viện chưa có ảnh liệu trình giảm eo. Ảnh lều xông bên cạnh là một buổi phục hồi sau sinh, không phải máy giảm béo.</p>'
     . '<button class="btn" type="button" data-book="Giảm eo sau sinh">Đặt lịch dịch vụ này</button></div>'
     . '<figure class="panel">' . tl_img('cham-me-tai-nha-3.jpg', 'Lều xông sau sinh tại nhà', 'cover') . '<figcaption class="caption">Lều xông sau sinh. Ảnh giảm eo chưa có trong thư viện.</figcaption></figure></div></section>';
@@ -230,7 +230,7 @@ $pages['feedback'] = '<section class="section"><div class="wrap"><p class="crumb
     . '</div></div></section>';
 
 $pages['kien-thuc'] = '<section class="section"><div class="wrap"><p class="crumbs"><a href="' . esc_url($home) . '">Trang chủ</a> / Kiến thức</p><h2>Kiến thức</h2>'
-    . '<p class="intro">Năm chuyên mục trong menu. Nhân viên thêm bài ở mục Bài viết và chọn đúng chuyên mục. Ảnh đại diện lấy từ Thư viện.</p>[thanh_lan_bai_viet]</div></section>';
+    . '<p class="intro">Bốn chuyên mục trong menu. Nhân viên thêm bài ở mục Bài viết và chọn đúng chuyên mục. Ảnh đại diện lấy từ Thư viện.</p>[thanh_lan_bai_viet]</div></section>';
 
 $pages['tu-van'] = '<section class="page-hero"><div class="wrap split"><div><p class="crumbs"><a href="' . esc_url($home) . '">Trang chủ</a> / Nhận tư vấn</p><p class="kicker">Liên hệ</p><h1>Nhận tư vấn</h1>'
     . '<p class="lead">Gọi hoặc nhắn Zalo 0975.399.319, gặp Ms Tô Lan. Mail thanhlanspa238@gmail.com.</p>'

@@ -9,7 +9,7 @@ Text Domain: thanh-lan
 
 .woocommerce ul.products {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 16px;
   list-style: none;
   padding: 0;
@@ -21,23 +21,357 @@ Text Domain: thanh-lan
   width: auto !important;
   margin: 0 !important;
   float: none;
+  display: flex;
+  flex-direction: column;
   background: #fff;
   border-radius: 16px;
   overflow: hidden;
   box-shadow: var(--shadow);
-  padding-bottom: 12px;
+  padding-bottom: 16px;
+}
+.woocommerce ul.products li.product > .woocommerce-LoopProduct-link {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
 }
 .woocommerce ul.products li.product a img {
   width: 100%;
-  height: 180px;
-  object-fit: cover;
+  aspect-ratio: 1 / 1;
+  height: auto;
+  object-fit: contain;
+  background: linear-gradient(160deg, #f4f9fd, #fff4f8);
+  padding: 18px;
   margin: 0;
+  box-sizing: border-box;
 }
+.woocommerce div.product div.images {
+  width: 70%;
+  margin: 0 auto 18px;
+}
+.woocommerce div.product div.images img {
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
+  height: auto;
+  object-fit: contain;
+  background: linear-gradient(160deg, #f4f9fd, #fff4f8);
+  padding: 18px;
+  margin: 0;
+  box-sizing: border-box;
+}
+.product-sale-price {
+  margin: 8px 14px 10px;
+  color: var(--blue-dark);
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+.woocommerce div.product .product-sale-price { text-align: center; }
+.product-slider { position: relative; }
+.product-slider .product-slides { position: relative; }
+.woocommerce div.product div.images.product-slider img,
+.woocommerce div.product div.images.product-slider video {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 640px;
+  aspect-ratio: auto;
+  object-fit: contain;
+  margin: 0 auto;
+  padding: 0;
+  background: #f7f4f2;
+  border-radius: 16px;
+  opacity: 0;
+  visibility: hidden;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  pointer-events: none;
+}
+.woocommerce div.product div.images.product-slider .is-on {
+  opacity: 1;
+  visibility: visible;
+  position: relative;
+  pointer-events: auto;
+}
+.product-nav {
+  position: absolute;
+  top: 42%;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--blue-dark);
+  font-size: 1.7rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(20, 40, 60, 0.16);
+}
+.product-nav.prev { left: 8px; }
+.product-nav.next { right: 8px; }
+.product-dots { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+.product-dots button { width: 10px; height: 10px; border: 0; border-radius: 50%; padding: 0; background: #d7e1ea; }
+.product-dots button.is-on { background: var(--pink); }
 .woocommerce ul.products li.product .woocommerce-loop-product__title,
 .woocommerce div.product .product_title { padding: 0 14px; }
+.woocommerce ul.products li.product .woocommerce-loop-product__title {
+  font-family: "Be Vietnam Pro", sans-serif;
+  font-size: 1.12rem;
+  line-height: 1.35;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  margin: 6px 0 8px;
+}
+.product-blurb { margin: 0 14px 14px; padding: 0; color: var(--muted); font-size: 0.92rem; }
 .woocommerce ul.products li.product .price,
-.woocommerce div.product p.price { padding: 0 14px; color: var(--pink); font-weight: 700; }
-.woocommerce ul.products li.product .button { margin: 8px 14px 0; }
+.woocommerce div.product p.price {
+  display: block;
+  margin: 0 14px 8px;
+  color: var(--blue-dark);
+  font-weight: 800;
+}
+.woocommerce ul.products li.product .price { margin-top: auto; }
+.woocommerce div.product form.cart {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin: 14px 14px 8px;
+  float: none;
+  width: auto;
+}
+.woocommerce div.product form.cart .quantity { margin: 0; float: none; }
+.woocommerce div.product form.cart .qty {
+  width: 104px;
+  height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 1.2rem;
+  text-align: center;
+}
+.woocommerce ul.products li.product .button,
+.woocommerce a.button.add_to_cart_button,
+.woocommerce div.product form.cart .single_add_to_cart_button {
+  margin: 14px 14px 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 12px 26px;
+  font-size: 1.15rem;
+  line-height: 1.2;
+  box-sizing: border-box;
+}
+.woocommerce ul.products li.product .button,
+.woocommerce ul.products li.product a.button.add_to_cart_button {
+  width: calc(100% - 28px);
+  margin: 14px 14px 0;
+}
+.woocommerce div.product form.cart .single_add_to_cart_button { margin: 0; min-width: 196px; }
+.wc-block-components-quantity-selector { min-height: 52px; }
+.wc-block-components-quantity-selector .wc-block-components-quantity-selector__input,
+.wc-block-components-quantity-selector .wc-block-components-quantity-selector__button {
+  min-height: 52px;
+  font-size: 1.15rem;
+}
+.woocommerce-cart .woocommerce,
+.woocommerce-checkout .woocommerce,
+.wp-block-woocommerce-cart.alignwide,
+.wp-block-woocommerce-checkout.alignwide {
+  width: min(1140px, calc(100% - 32px));
+  max-width: 1140px;
+  margin: 24px auto 48px;
+}
+.woocommerce table.shop_table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 16px; }
+.woocommerce table.shop_table th,
+.woocommerce table.shop_table td { padding: 12px; border-bottom: 1px solid var(--line); text-align: left; }
+.woocommerce-checkout #customer_details.col2-set {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  width: 100%;
+  float: none;
+}
+.woocommerce-checkout #customer_details .col-1,
+.woocommerce-checkout #customer_details .col-2 {
+  float: none;
+  width: 100%;
+  background: #fff;
+  border-radius: 16px;
+  padding: 8px 18px 10px;
+  box-shadow: var(--shadow);
+}
+.woocommerce-checkout .woocommerce-shipping-fields,
+.woocommerce-checkout .form-row.thanh-lan-hide { display: none !important; }
+.woocommerce-checkout #customer_details h3 {
+  font-family: "Be Vietnam Pro", sans-serif;
+  font-size: 1.25rem;
+  margin: 12px 0;
+}
+.woocommerce-checkout .form-row { margin: 0 0 12px; }
+.woocommerce-checkout .form-row-first,
+.woocommerce-checkout .form-row-last { width: 48%; }
+.woocommerce-checkout .form-row-first { float: left; clear: left; }
+.woocommerce-checkout .form-row-last { float: right; }
+.woocommerce-checkout .form-row-wide { clear: both; width: 100%; }
+.woocommerce-checkout .form-row input,
+.woocommerce-checkout .form-row select,
+.woocommerce-checkout .form-row textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.woocommerce-checkout .select2-container { width: 100% !important; }
+.woocommerce-checkout tr.woocommerce-shipping-totals th { font-weight: 700; vertical-align: top; }
+.woocommerce-checkout ul#shipping_method { margin: 0; padding: 0; list-style: none; }
+.woocommerce-checkout ul#shipping_method li { position: relative; margin: 0 0 10px; padding: 2px 0 2px 32px; list-style: none; }
+.woocommerce-checkout ul#shipping_method li input.shipping_method {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #c45c86;
+}
+.woocommerce-checkout ul#shipping_method li label { font-weight: 700; }
+.woocommerce-checkout tr.checkout-ship-fee th,
+.woocommerce-checkout tr.checkout-ship-fee td { font-weight: 700; }
+.woocommerce-checkout #payment {
+  background: #fff;
+  border-radius: 16px;
+  margin: 16px 0 0;
+  padding: 8px 8px 12px;
+}
+.woocommerce-checkout #payment ul.payment_methods {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.woocommerce-checkout #payment ul.payment_methods li {
+  display: block;
+  position: relative;
+  margin: 0;
+  padding: 16px 18px 16px 52px;
+  list-style: none;
+}
+.woocommerce-checkout #payment ul.payment_methods li input.input-radio {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  float: none;
+  accent-color: #c45c86;
+}
+.woocommerce-checkout #payment ul.payment_methods li label {
+  display: inline;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 24px;
+}
+.woocommerce-checkout #payment div.payment_box {
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  width: auto;
+  float: none;
+  background: #f7f2f5;
+  border-radius: 12px;
+}
+.woocommerce-checkout #payment div.payment_box::before { display: none; }
+.woocommerce-checkout #payment div.form-row.place-order {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  margin: 4px 18px 14px;
+  padding: 0;
+}
+.woocommerce-checkout #payment .woocommerce-privacy-policy-text {
+  text-align: left;
+  margin: 0 0 14px;
+}
+.woocommerce-checkout #payment .woocommerce-privacy-policy-text a {
+  color: #c45c86;
+  font-weight: 700;
+}
+.woocommerce-checkout #place_order {
+  float: none;
+  align-self: flex-end;
+  min-height: 48px;
+  min-width: 148px;
+  margin: 0;
+}
+@media (max-width: 680px) {
+  .woocommerce-checkout .form-row-first,
+  .woocommerce-checkout .form-row-last { width: 100%; float: none; }
+}
+.woocommerce div.product .product-quote {
+  text-align: center;
+  margin: 4px 0 18px;
+  clear: both;
+}
+.woocommerce div.product .product-quote .button.quote {
+  display: inline-flex;
+  margin: 0;
+  float: none;
+  padding: 12px 22px;
+  border-left: 0;
+  background: var(--pink);
+  color: #fff;
+}
+.product-label {
+  display: inline-block;
+  margin: 12px 14px 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e7f5fc;
+  color: var(--blue-dark);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.product-label.for-both { background: #fde7ef; color: var(--pink-dark); }
+.product-label.for-mother { background: #e7f5fc; color: var(--blue-dark); }
+.product-label.for-baby { background: #e7f6ee; color: #1d7a45; }
+.shop-note {
+  background: #fff;
+  border-radius: 16px;
+  border-top: 4px solid var(--pink);
+  padding: 14px 16px;
+  margin: 0 0 8px;
+}
+.woocommerce-message,
+.woocommerce-info {
+  width: min(1140px, calc(100% - 32px));
+  margin: 16px auto;
+  padding: 16px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  list-style: none;
+}
+.added-line { display: block; font-weight: 700; }
+.added-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.added-actions .button {
+  flex: 1 1 220px;
+  margin: 0;
+  min-height: 52px;
+  width: auto;
+}
+.added-actions .continue {
+  background: #fff;
+  color: var(--pink-dark);
+  border: 2px solid var(--pink);
+}
+.pick-more { width: min(1140px, calc(100% - 32px)); margin: 28px auto 0; }
+.related.products { width: min(1140px, calc(100% - 32px)); margin: 8px auto 36px; }
+.related.products > h2 { font-family: "Be Vietnam Pro", sans-serif; font-size: 1.4rem; margin: 0 0 8px; }
 .woocommerce a.button,
 .woocommerce button.button,
 .woocommerce input.button,
