@@ -255,7 +255,9 @@ function thanh_lan_desk_order_status() {
         thanh_lan_desk_redirect(array('tab' => 'orders', 'notice' => 'missing'));
     }
     $order->update_status($status, 'Cập nhật từ trang quản lý cửa hàng.', true);
-    thanh_lan_desk_redirect(array('tab' => 'orders', 'notice' => 'order'));
+    $label = thanh_lan_desk_status_label($status);
+    thanh_lan_desk_flash('Đã lưu trạng thái đơn #' . $order->get_order_number() . ': ' . $label . '.');
+    thanh_lan_desk_redirect(array('tab' => 'orders', 'notice' => 'order', 'saved' => $order->get_id()));
 }
 
 function thanh_lan_desk_flash($message) {
@@ -564,7 +566,7 @@ function thanh_lan_desk_notice() {
         'variable' => 'Sản phẩm có nhiều biến thể. Trang này sửa sản phẩm đơn.',
         'saved' => 'Đã lưu sản phẩm.',
         'trashed' => 'Đã đưa sản phẩm vào thùng rác.',
-        'order' => 'Đã cập nhật trạng thái đơn.',
+        'order' => 'Đã lưu trạng thái đơn.',
         'shipped' => 'Đã gửi đơn cho đơn vị vận chuyển.',
         'shipbad' => 'Chưa gửi được đơn cho đơn vị vận chuyển.',
     );
@@ -572,7 +574,7 @@ function thanh_lan_desk_notice() {
         return;
     }
     $text = $map[$code];
-    if ($code === 'shipped' || $code === 'shipbad') {
+    if ($code === 'shipped' || $code === 'shipbad' || $code === 'order') {
         $flash = get_transient('tl_desk_flash_' . get_current_user_id());
         if (is_string($flash) && $flash !== '') {
             $text = $flash;
@@ -595,7 +597,7 @@ function thanh_lan_desk_screen() {
     nocache_headers();
     header('X-Robots-Tag: noindex, nofollow', true);
     header('Content-Type: text/html; charset=' . get_bloginfo('charset'));
-    $css = get_template_directory_uri() . '/assets/desk.css?v=9';
+    $css = get_template_directory_uri() . '/assets/desk.css?v=10';
     $titles = array(
         'login' => 'Đăng nhập quản lý',
         'overview' => 'Tổng quan',
@@ -801,13 +803,17 @@ function thanh_lan_desk_orders_view() {
     ));
     echo '<section class="desk-card"><h1>Đơn hàng</h1>';
     echo '<p class="desk-hint">Chị chọn GHTK hoặc GHN rồi bấm gửi. Khi đơn vị nhận, mã vận đơn hiện ngay trên đơn này. Shipper dùng mã đó để đến spa lấy hàng.</p>';
+    $saved_id = isset($_GET['saved']) ? absint(wp_unslash($_GET['saved'])) : 0;
     $rows = is_object($orders) && isset($orders->orders) ? $orders->orders : array();
     if (!$rows) {
         echo '<p>Chưa có đơn. Khi khách đặt hàng, đơn sẽ hiện ở đây.</p></section>';
         return;
     }
     foreach ($rows as $order) {
-        thanh_lan_desk_order_card($order);
+        thanh_lan_desk_order_card($order, $saved_id);
+    }
+    if ($saved_id) {
+        echo '<script>var savedOrder=document.getElementById("don-' . esc_js((string) $saved_id) . '");if(savedOrder){savedOrder.scrollIntoView({block:"center"});}</script>';
     }
     $pages = is_object($orders) ? (int) $orders->max_num_pages : 1;
     if ($pages > 1) {
@@ -824,7 +830,7 @@ function thanh_lan_desk_orders_view() {
     echo '</section>';
 }
 
-function thanh_lan_desk_order_card($order) {
+function thanh_lan_desk_order_card($order, $saved_id = 0) {
     $created = $order->get_date_created();
     $province = thanh_lan_desk_order_place($order, 'province');
     $district = thanh_lan_desk_order_place($order, 'district');
@@ -845,8 +851,13 @@ function thanh_lan_desk_order_card($order) {
             $carrier = 'ghn';
         }
     }
-    echo '<article class="desk-order">';
+    $just_saved = (int) $saved_id === (int) $order->get_id();
+    echo '<article class="desk-order' . ($just_saved ? ' is-saved' : '') . '" id="don-' . esc_attr((string) $order->get_id()) . '">';
+    if ($just_saved) {
+        echo '<p class="desk-saved">Đã lưu trạng thái: ' . esc_html(thanh_lan_desk_status_label($order->get_status())) . '</p>';
+    }
     echo '<header><div><strong>Đơn #' . esc_html($order->get_order_number()) . '</strong>';
+    echo '<span class="desk-state ' . esc_attr($order->get_status()) . '">' . esc_html(thanh_lan_desk_status_label($order->get_status())) . '</span>';
     echo '<span>' . esc_html($created ? $created->date_i18n('d/m/Y H:i') : '') . '</span></div>';
     echo '<form method="post" action="' . esc_url(thanh_lan_desk_url()) . '">';
     wp_nonce_field('thanh_lan_desk', 'thanh_lan_desk_nonce');
