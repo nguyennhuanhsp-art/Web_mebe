@@ -601,7 +601,7 @@ function thanh_lan_desk_screen() {
     nocache_headers();
     header('X-Robots-Tag: noindex, nofollow', true);
     header('Content-Type: text/html; charset=' . get_bloginfo('charset'));
-    $css = get_template_directory_uri() . '/assets/desk.css?v=11';
+    $css = get_template_directory_uri() . '/assets/desk.css?v=12';
     $titles = array(
         'login' => 'Đăng nhập quản lý',
         'overview' => 'Tổng quan',
@@ -895,12 +895,14 @@ function thanh_lan_desk_order_card($order, $saved_id = 0) {
     echo '</section></div>';
     echo '<section class="desk-ship"><h2>Giao hàng</h2>';
     if ($ghtk !== '') {
-        echo '<p class="desk-code">Mã vận đơn GHTK: <strong>' . esc_html($ghtk) . '</strong></p>';
-        echo '<p class="desk-hint">GHTK đã nhận đơn. Shipper đến spa lấy hàng theo mã này.</p>';
+        echo '<p class="desk-code">Mã vận đơn GHTK: <strong>' . esc_html($ghtk) . '</strong><br />';
+        echo '<a class="desk-print" href="https://khachhang.giaohangtietkiem.vn/web/van-hanh/don-hang" target="_blank" rel="noopener">In vận đơn GHTK</a></p>';
+        echo '<p class="desk-hint">GHTK đã nhận đơn. Mở trang GHTK để in mã vận đơn.</p>';
     }
     if ($ghn !== '') {
-        echo '<p class="desk-code">Mã vận đơn GHN: <strong>' . esc_html($ghn) . '</strong></p>';
-        echo '<p class="desk-hint">GHN đã nhận đơn. Shipper đến spa lấy hàng theo mã này.</p>';
+        echo '<p class="desk-code">Mã vận đơn GHN: <strong>' . esc_html($ghn) . '</strong><br />';
+        echo '<a class="desk-print" href="https://khachhang.ghn.vn/manage-order" target="_blank" rel="noopener">In vận đơn GHN</a></p>';
+        echo '<p class="desk-hint">GHN đã nhận đơn. Mở trang GHN để in mã vận đơn.</p>';
     }
     $sent = ($ghtk !== '' || $ghn !== '');
     echo '<form class="' . ($sent ? 'is-locked' : '') . '" method="post" action="' . esc_url(thanh_lan_desk_url()) . '">';

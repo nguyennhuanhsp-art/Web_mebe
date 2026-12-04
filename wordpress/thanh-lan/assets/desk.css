@@ -172,6 +172,17 @@ tr.desk-peak td { font-weight: 700; color: var(--ink); }
   cursor: not-allowed;
 }
 .desk-code { background: #e8f7ee; color: #1d6b3a; border-radius: 12px; padding: 10px 12px; }
+.desk-print {
+  display: inline-block;
+  margin-top: 8px;
+  background: #1e88c4;
+  color: #fff;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.desk-print:hover { color: #fff; }
 .desk-list span { color: var(--ink); font-weight: 600; }
 .desk-list { margin: 0; padding-left: 18px; }
 .desk-list li { margin: 8px 0; }

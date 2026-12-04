@@ -713,7 +713,9 @@ function thanh_lan_waybill_panel($order_id) {
         }
         echo '<p><strong>' . esc_html($label) . '</strong><br />';
         if ($code !== '') {
-            echo 'Mã vận đơn: <strong>' . esc_html($code) . '</strong>';
+            $print = $carrier === 'ghn' ? 'https://khachhang.ghn.vn/manage-order' : 'https://khachhang.giaohangtietkiem.vn/web/van-hanh/don-hang';
+            echo 'Mã vận đơn: <strong>' . esc_html($code) . '</strong><br />';
+            echo '<a class="button" href="' . esc_url($print) . '" target="_blank" rel="noopener">In vận đơn ' . esc_html($label) . '</a>';
         } else {
             echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
             wp_nonce_field('thanh_lan_waybill');
