@@ -1,110 +1,137 @@
 <style>
-.ladipage { --blue:#34a8e2; --blue-dark:#1e88c4; --pink:#e84c7c; --ink:#283848; --cream:#fffaf7; color:var(--ink); font-family:"Be Vietnam Pro",sans-serif; }
+.ladipage { --blue:#34a8e2; --blue-dark:#1e88c4; --pink:#e84c7c; --ink:#283848; --cream:#fffaf7; color:var(--ink); font-family:"Be Vietnam Pro",sans-serif; background:var(--cream); }
 .ladipage * { box-sizing:border-box; }
 .ladipage img { max-width:100%; display:block; }
 .ladipage a { color:inherit; }
-.ladipage h1,.ladipage h2 { font-family:"Playfair Display",Georgia,serif; line-height:1.2; margin:0 0 10px; }
-.lp-phones { display:flex; gap:8px; }
-.lp-phones a { flex:1; text-align:center; background:#fff; color:var(--blue-dark); border-radius:999px; padding:8px 10px; font-weight:800; font-size:.92rem; box-shadow:0 6px 16px rgba(40,56,72,.08); }
-.lp-phones a.alt { color:var(--pink); }
-.lp-hero { min-height:100dvh; min-height:100svh; display:flex; flex-direction:column; justify-content:flex-end; position:relative; color:#fff; background:#f6d5cf; }
-.lp-hero img.bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 20%; }
-.lp-hero .veil { position:absolute; inset:0; background:linear-gradient(180deg, rgba(40,56,72,.18) 0%, rgba(40,56,72,.08) 38%, rgba(40,56,72,.72) 100%); }
-.lp-hero .copy { position:relative; z-index:1; padding:18px 18px 28px; }
-.lp-kicker { letter-spacing:.08em; text-transform:uppercase; font-size:.78rem; font-weight:800; color:#ffe4ee; margin:0 0 6px; }
-.lp-hero h1 { font-size:2.15rem; color:#fff; }
+.ladipage h1,.ladipage h2,.ladipage h3 { font-family:"Playfair Display",Georgia,serif; line-height:1.2; margin:0 0 10px; }
+.lp-top { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; background:#fff; position:sticky; top:0; z-index:5; box-shadow:0 4px 16px rgba(40,56,72,.06); }
+.lp-brand { font-weight:800; color:var(--blue-dark); line-height:1.15; }
+.lp-brand small { display:block; font-weight:600; color:#738496; font-size:.72rem; }
+.lp-phones { display:flex; gap:6px; }
+.lp-phones a { background:var(--blue); color:#fff; border-radius:999px; padding:7px 10px; font-weight:800; font-size:.78rem; text-decoration:none; }
+.lp-phones a.alt { background:var(--pink); }
+.lp-hero { position:relative; min-height:78dvh; color:#fff; display:flex; align-items:flex-end; background:#f6d5cf; }
+.lp-hero img.bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 30%; }
+.lp-hero .veil { position:absolute; inset:0; background:linear-gradient(180deg, rgba(30,136,196,.15) 0%, rgba(40,56,72,.2) 40%, rgba(40,56,72,.78) 100%); }
+.lp-hero .copy { position:relative; z-index:1; padding:22px 18px 26px; }
+.lp-kicker { letter-spacing:.08em; text-transform:uppercase; font-size:.76rem; font-weight:800; color:#ffe4ee; margin:0 0 8px; }
+.lp-hero h1 { font-size:2.2rem; color:#fff; }
 .lp-hero p { margin:0 0 14px; font-size:1.02rem; }
-.lp-btn { display:inline-block; background:var(--pink); color:#fff; font-weight:800; border:0; border-radius:999px; padding:14px 22px; font-size:1.02rem; text-align:center; width:100%; }
+.lp-btn { display:inline-block; background:var(--pink); color:#fff; font-weight:800; border:0; border-radius:999px; padding:14px 22px; font-size:1.02rem; text-align:center; width:100%; text-decoration:none; }
 .lp-btn.light { background:#fff; color:var(--pink); }
+.lp-btn.blue { background:var(--blue-dark); }
 .lp-section { padding:28px 18px; }
-.lp-section h2 { font-size:1.7rem; }
-.lp-lead { font-size:1.05rem; color:#4a5b6c; }
-.lp-points { display:grid; gap:12px; margin-top:16px; }
-.lp-points article { background:#fff; border-radius:18px; padding:14px 14px 12px; box-shadow:0 8px 22px rgba(40,56,72,.06); }
-.lp-points strong { display:block; margin-bottom:4px; }
-.lp-photo { border-radius:22px; width:100%; height:220px; object-fit:cover; margin:8px 0 16px; }
-.lp-form { background:linear-gradient(180deg,#fff 0%, #fff4f7 100%); }
-.lp-form form { background:#fff; border-radius:22px; padding:16px; box-shadow:0 10px 28px rgba(232,76,124,.12); }
-.lp-form label { display:block; font-weight:800; font-size:.9rem; margin:10px 0 4px; }
-.lp-form input { width:100%; font-size:16px; padding:12px 12px; border-radius:12px; border:1px solid #eadfe4; background:#fffafb; }
-.lp-note { font-size:.86rem; color:#738496; margin-top:10px; }
+.lp-section h2 { font-size:1.65rem; }
+.lp-lead { font-size:1.02rem; color:#4a5b6c; margin:0 0 14px; }
+.lp-form { margin-top:-28px; position:relative; z-index:2; }
+.lp-card { background:#fff; border-radius:22px; padding:16px; box-shadow:0 12px 30px rgba(40,56,72,.1); }
+.lp-form label { display:block; font-weight:800; font-size:.9rem; margin:12px 0 4px; }
+.lp-form input[type=text],.lp-form input[type=tel],.lp-form input[type=date] { width:100%; font-size:16px; padding:12px; border-radius:12px; border:1px solid #eadfe4; background:#fffafb; }
+.lp-check { display:flex; gap:8px; align-items:flex-start; font-size:.86rem; color:#4a5b6c; margin-top:12px; font-weight:600; }
+.lp-check input { margin-top:3px; }
+.hp { position:absolute; left:-9999px; }
+.lp-note { font-size:.82rem; color:#738496; margin:10px 0 0; }
 .lp-say { display:none; margin-top:10px; padding:10px 12px; border-radius:12px; font-weight:700; }
 .lp-say.show { display:block; background:#fff1f4; color:#c72e62; }
-.lp-done { display:none; background:#fff; border-radius:22px; padding:18px; box-shadow:0 10px 28px rgba(40,56,72,.08); }
+.lp-done { display:none; }
 .lp-done.show { display:block; }
-.lp-services { display:grid; gap:12px; }
-.lp-services a { display:grid; grid-template-columns:92px 1fr; gap:12px; align-items:center; background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 8px 20px rgba(40,56,72,.06); }
-.lp-services img { width:92px; height:92px; object-fit:cover; }
-.lp-services div { padding-right:12px; }
-.lp-services strong { display:block; }
-.lp-foot { text-align:center; color:#738496; font-size:.82rem; padding:8px 18px 28px; }
+.lp-letter { background:#fff; }
+.lp-photo { width:100%; height:220px; object-fit:cover; border-radius:18px; margin:8px 0 14px; }
+.lp-points { display:grid; gap:12px; }
+.lp-points article { background:#fff; border-radius:18px; padding:14px; box-shadow:0 8px 22px rgba(40,56,72,.06); }
+.lp-points strong { display:block; margin-bottom:4px; }
+.lp-topics { display:grid; gap:12px; }
+.lp-topics a { display:block; background:#fff; border-radius:18px; padding:14px; text-decoration:none; box-shadow:0 8px 20px rgba(40,56,72,.06); }
+.lp-topics span { display:block; color:#4a5b6c; margin-top:4px; }
+.lp-gallery { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.lp-gallery figure { margin:0; }
+.lp-gallery img { width:100%; height:140px; object-fit:cover; border-radius:14px; }
+.lp-gallery figcaption { font-size:.75rem; color:#4a5b6c; margin-top:4px; }
+.lp-foot { text-align:center; color:#738496; font-size:.82rem; padding:8px 18px 32px; }
+.lp-foot a { color:var(--blue-dark); font-weight:700; }
 @media (min-width: 800px) {
-  .ladipage { max-width:480px; margin:0 auto; min-height:100dvh; box-shadow:0 0 40px rgba(40,56,72,.08); }
+  .ladipage { max-width:520px; margin:0 auto; min-height:100dvh; box-shadow:0 0 40px rgba(40,56,72,.08); }
+  .lp-gallery img { height:160px; }
 }
 </style>
 <div class="ladipage">
+  <div class="lp-top">
+    <div class="lp-brand">Thanh Lan Spa<small>Chăm mẹ và bé</small></div>
+    <div class="lp-phones">
+      <a href="tel:0975399319">0975.399.319</a>
+      <a class="alt" href="tel:0356451645">0356.451.645</a>
+    </div>
+  </div>
   <section class="lp-hero">
-    <img class="bg" src="https://www.tolan.vn/wp-content/uploads/2026/12/hoi-thao-hero.jpg" alt="Mẹ bầu ngồi nghe buổi hội thảo chăm sóc mẹ và bé" />
+    <img class="bg" src="https://www.tolan.vn/wp-content/uploads/2026/11/hoi-thao-thang-7-3.jpg" alt="Hội thảo chăm sóc trẻ sơ sinh của Thanh Lan tại Bệnh viện Xuyên Á Củ Chi" />
     <div class="veil"></div>
     <div class="copy">
-      <div class="lp-phones">
-        <a href="tel:0975399319">0975.399.319</a>
-        <a class="alt" href="tel:0356451645">0356.451.645</a>
-      </div>
-      <p class="lp-kicker" style="margin-top:16px">Thanh Lan Spa · Hội thảo</p>
-      <h1>Chăm sóc Mẹ &amp; Bé</h1>
-      <p>Mẹ sắp đón con, từ nhiều nơi đến. Hôm nay mẹ chưa cần biết trước về Thanh Lan. Để lại tên và số điện thoại, spa sẽ gọi cho mẹ.</p>
-      <a class="lp-btn" href="#dang-ky">Để lại thông tin</a>
-    </div>
-  </section>
-  <section class="lp-section">
-    <h2>Buổi hôm nay dành cho mẹ mới</h2>
-    <p class="lp-lead">Khách đến hội thảo là mẹ bầu chuẩn bị sinh. Mẹ chỉ cần nghe, hỏi, và để lại cách liên hệ.</p>
-    <img class="lp-photo" src="https://www.tolan.vn/wp-content/uploads/2026/12/hoi-thao-chao.jpg" alt="Chị Thanh Lan chào mẹ bầu tại bàn hoa của hội thảo" />
-    <div class="lp-points">
-      <article><strong>Mẹ đang chuẩn bị đi sinh</strong><span>Buổi nói về những ngày đầu có con: tắm bé, nghỉ ngơi và việc mẹ cần người giúp.</span></article>
-      <article><strong>Mẹ đến từ nhiều nơi</strong><span>Chưa từng ghé Thanh Lan cũng được. Spa ghi tên mẹ để gọi lại đúng người.</span></article>
-      <article><strong>Xong rồi mẹ xem dịch vụ</strong><span>Sau khi gửi thông tin, mẹ mở trang dịch vụ để xem gói đang có.</span></article>
+      <p class="lp-kicker">Thanh Lan Spa</p>
+      <h1>Hội thảo chăm sóc Mẹ &amp; Bé</h1>
+      <p>Dành cho mẹ bầu sắp đón con. Mẹ nghe, hỏi, rồi để lại tên và số điện thoại. Spa gọi lại cho đúng mẹ.</p>
+      <a class="lp-btn" href="#dang-ky">Đăng ký ngay</a>
     </div>
   </section>
   <section class="lp-section lp-form" id="dang-ky">
-    <h2>Mẹ để lại thông tin</h2>
-    <p class="lp-lead">Một phút thôi. Spa dùng số này để gọi hoặc nhắn Zalo, không dùng cho việc khác.</p>
-    <form id="seminarForm">
-      <div class="hp" aria-hidden="true"><label>Website</label><input name="website" tabindex="-1" autocomplete="off" /></div>
-      <label for="sName">Họ và tên</label>
-      <input id="sName" name="name" required autocomplete="name" placeholder="Nguyễn Thị…" />
-      <label for="sPhone">Số điện thoại</label>
-      <input id="sPhone" name="phone" required inputmode="tel" autocomplete="tel" placeholder="09…" />
-      <label for="sDate">Ngày dự sinh</label>
-      <input id="sDate" name="date" type="date" />
-      <label for="sFrom">Mẹ đến từ đâu</label>
-      <input id="sFrom" name="from" placeholder="Quận, huyện hoặc tỉnh" />
-      <button class="lp-btn" style="margin-top:16px" type="submit">Gửi cho Thanh Lan</button>
-      <p class="lp-say" id="seminarNote"></p>
-      <p class="lp-note">Gửi tức là mẹ đồng ý để spa lưu tên, số điện thoại và ngày dự sinh để liên hệ. Xem <a href="https://www.tolan.vn/chinh-sach-bao-mat/">Chính sách bảo mật</a>.</p>
-    </form>
-    <div class="lp-done" id="seminarDone">
-      <h2>Đã nhận thông tin của mẹ</h2>
-      <p class="lp-lead">Thanh Lan sẽ gọi hoặc nhắn Zalo. Mẹ xem tiếp các dịch vụ đang có trên web.</p>
-      <a class="lp-btn" href="https://www.tolan.vn/dich-vu/">Xem dịch vụ Thanh Lan Spa</a>
-      <p class="lp-phones" style="margin-top:12px">
-        <a href="tel:0975399319">0975.399.319</a>
-        <a class="alt" href="tel:0356451645">0356.451.645</a>
-      </p>
+    <div class="lp-card">
+      <h2>Đăng ký tham gia</h2>
+      <p class="lp-lead">Điền một phút. Thanh Lan dùng số này để gọi hoặc nhắn Zalo.</p>
+      <form id="seminarForm">
+        <div class="hp" aria-hidden="true"><label>Website</label><input name="website" tabindex="-1" autocomplete="off" /></div>
+        <label for="sName">Họ và tên mẹ</label>
+        <input id="sName" name="name" type="text" required autocomplete="name" placeholder="Nguyễn Thị…" />
+        <label for="sPhone">Số điện thoại</label>
+        <input id="sPhone" name="phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="09…" />
+        <label for="sDate">Ngày dự sinh</label>
+        <input id="sDate" name="date" type="date" />
+        <label for="sFrom">Mẹ đang ở đâu</label>
+        <input id="sFrom" name="from" type="text" placeholder="Quận, huyện hoặc tỉnh" />
+        <label class="lp-check" for="sOk"><input id="sOk" type="checkbox" required /> Mẹ đồng ý để Thanh Lan lưu tên, số điện thoại và ngày dự sinh để liên hệ. Xem <a href="https://www.tolan.vn/chinh-sach-bao-mat/">Chính sách bảo mật</a>.</label>
+        <button class="lp-btn" style="margin-top:14px" type="submit">Đăng ký ngay</button>
+        <p class="lp-say" id="seminarNote"></p>
+      </form>
+      <div class="lp-done" id="seminarDone">
+        <h2>Đã nhận thông tin của mẹ</h2>
+        <p class="lp-lead">Thanh Lan sẽ gọi hoặc nhắn Zalo. Mẹ xem tiếp dịch vụ đang có.</p>
+        <a class="lp-btn" href="https://www.tolan.vn/dich-vu/">Xem dịch vụ</a>
+      </div>
+    </div>
+  </section>
+  <section class="lp-section lp-letter">
+    <h2>Mẹ bầu thân mến</h2>
+    <img class="lp-photo" src="https://www.tolan.vn/wp-content/uploads/2026/12/hoi-thao-chao.jpg" alt="Minh họa chị Thanh Lan chào mẹ bầu" />
+    <p class="lp-lead">Thanh Lan Spa đồng hành cùng mẹ bầu, mẹ sau sinh và bé. Cơ sở có mặt tại 4 chi nhánh Bệnh viện Đa khoa Xuyên Á. Ms Tô Lan và kỹ thuật viên đã gặp mẹ trong các buổi hội thảo tại Củ Chi, Long An và Vĩnh Long.</p>
+    <p class="lp-lead">Mẹ chưa từng ghé spa cũng được. Buổi hội thảo là chỗ mẹ nghe cách chăm con những ngày đầu, rồi để lại số nếu muốn spa gọi lại.</p>
+  </section>
+  <section class="lp-section">
+    <h2>Ai nên đến</h2>
+    <div class="lp-points">
+      <article><strong>Mẹ bầu sắp sinh</strong><span>Mẹ đang chuẩn bị đón con và muốn nghe việc tắm bé, nghỉ ngơi và người hỗ trợ sau sinh.</span></article>
+      <article><strong>Mẹ đến từ nhiều nơi</strong><span>Chưa biết Thanh Lan vẫn đăng ký được. Spa ghi tên để gọi đúng người.</span></article>
+    </div>
+  </section>
+  <section class="lp-section" style="background:#fff">
+    <h2>Trong buổi, mẹ được nghe</h2>
+    <p class="lp-lead">Nội dung gắn với việc Thanh Lan đang làm cho mẹ và bé.</p>
+    <div class="lp-topics">
+      <a href="https://www.tolan.vn/tam-be/"><strong>Tắm bé sơ sinh</strong><span>Mỗi buổi 45 phút. Gói 15 ngày 2.600.000đ, gói 30 ngày 4.500.000đ.</span></a>
+      <a href="https://www.tolan.vn/cham-soc-me-be/"><strong>Chăm sóc mẹ sau sinh</strong><span>Kỹ thuật viên đến nhà, mỗi buổi 90 phút. Gói cơ bản và gói VIP.</span></a>
+      <a href="https://www.tolan.vn/thong-tac-tia-sua/"><strong>Thông tắc tia sữa</strong><span>Buổi lẻ 800.000đ, không nằm trong gói mẹ. Mẹ cần ở trong khu vực chăm sóc của hệ thống.</span></a>
     </div>
   </section>
   <section class="lp-section">
-    <h2>Dịch vụ mẹ có thể xem</h2>
-    <img class="lp-photo" src="https://www.tolan.vn/wp-content/uploads/2026/12/hoi-thao-cham.jpg" alt="Minh họa tắm và quấn bé trong buổi chăm sóc" />
-    <div class="lp-services">
-      <a href="https://www.tolan.vn/tam-be/"><img src="https://www.tolan.vn/wp-content/uploads/2026/12/hoi-thao-cham.jpg" alt="" /><div><strong>Tắm bé sơ sinh</strong><span>15 ngày và 30 ngày, mỗi buổi 45 phút.</span></div></a>
-      <a href="https://www.tolan.vn/cham-soc-me-be/"><img src="https://www.tolan.vn/wp-content/uploads/2026/12/hoi-thao-chao.jpg" alt="" /><div><strong>Chăm sóc mẹ sau sinh</strong><span>Gói 10, 20, 30 ngày, mỗi buổi 90 phút.</span></div></a>
-      <a href="https://www.tolan.vn/dich-vu/"><img src="https://www.tolan.vn/wp-content/uploads/2026/12/hoi-thao-hero.jpg" alt="" /><div><strong>Xem hết dịch vụ</strong><span>Bảng đang có trên web Thanh Lan Spa.</span></div></a>
+    <h2>Buổi hội thảo đã diễn ra</h2>
+    <p class="lp-lead">Ảnh thật từ các buổi Thanh Lan đồng hành cùng bệnh viện.</p>
+    <div class="lp-gallery">
+      <figure><img src="https://www.tolan.vn/wp-content/uploads/2026/11/hoi-thao-thang-7-3.jpg" alt="Hội thảo tháng 7 tại Bệnh viện Xuyên Á Củ Chi" /><figcaption>Tháng 7, Xuyên Á Củ Chi. Chuyên đề chăm sóc trẻ sơ sinh.</figcaption></figure>
+      <figure><img src="https://www.tolan.vn/wp-content/uploads/2026/11/hoi-thao-cu-chi.jpg" alt="Hội thảo tháng 5 tại Bệnh viện Xuyên Á Củ Chi" /><figcaption>Tháng 5, Xuyên Á Củ Chi. Chăm sóc thai kỳ và massage.</figcaption></figure>
+      <figure><img src="https://www.tolan.vn/wp-content/uploads/2026/11/hoi-thao-long-an-5.jpg" alt="Hội thảo tại Bệnh viện Xuyên Á Long An" /><figcaption>Xuyên Á Long An.</figcaption></figure>
+      <figure><img src="https://www.tolan.vn/wp-content/uploads/2026/11/hoi-thao-vinh-long-2.jpg" alt="Hội thảo tại Bệnh viện Xuyên Á Vĩnh Long" /><figcaption>Xuyên Á Vĩnh Long. Giao lưu cùng ba mẹ.</figcaption></figure>
     </div>
-    <a class="lp-btn light" style="margin-top:16px" href="https://www.tolan.vn/dich-vu/">Vào trang dịch vụ</a>
+    <img class="lp-photo" src="https://www.tolan.vn/wp-content/uploads/2026/12/hoi-thao-cham.jpg" alt="Minh họa tắm và quấn bé" />
+    <a class="lp-btn blue" href="#dang-ky">Đăng ký ngay</a>
   </section>
-  <p class="lp-foot">CÔNG TY TNHH TM&amp;DV THANH LAN<br />Hotline 0975.399.319 · 0356.451.645</p>
+  <p class="lp-foot">CÔNG TY TNHH TM&amp;DV THANH LAN<br />Số 77, đường 537, Ấp Bàu Trăn, Xã Nhuận Đức, TPHCM<br />Hotline 0975.399.319 · 0356.451.645<br /><a href="https://zalo.me/0975399319">Zalo</a> · <a href="https://www.tolan.vn/dich-vu/">Xem dịch vụ</a> · <a href="https://www.tolan.vn/chinh-sach-bao-mat/">Bảo mật</a></p>
 </div>
 <script>
 (function () {
@@ -117,6 +144,11 @@
     var phone = document.getElementById("sPhone").value.replace(/\D/g, "");
     if (phone.length < 9 || phone.length > 12) {
       note.textContent = "Mẹ nhập số điện thoại từ 9 đến 12 số.";
+      note.className = "lp-say show";
+      return;
+    }
+    if (!document.getElementById("sOk").checked) {
+      note.textContent = "Mẹ tick ô đồng ý để spa lưu thông tin liên hệ.";
       note.className = "lp-say show";
       return;
     }
