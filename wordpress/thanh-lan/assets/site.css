@@ -215,3 +215,16 @@ footer ul { margin: 0; padding: 0; }
   .dock a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .dock a { width: 46px; height: 46px; border-radius: 50%; padding: 0; display: grid; place-items: center; }
 }
+
+.tl-rise {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity .65s ease, transform .65s ease;
+}
+.tl-rise.in {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tl-rise { opacity: 1; transform: none; transition: none; }
+}
