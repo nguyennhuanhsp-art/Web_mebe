@@ -9,7 +9,7 @@
         <li><a href="<?php echo esc_url(home_url('/feedback/')); ?>">Feedback</a></li>
         <li><a href="<?php echo esc_url(home_url('/kien-thuc/')); ?>">Kiến thức</a></li>
       </ul></div>
-      <div><h3>Liên hệ</h3><p>Hotline / Zalo: <a href="tel:0975399319"><strong>0975.399.319</strong></a> · <a href="tel:0356451645"><strong>0356.451.645</strong></a> (Ms Tô Lan)</p><p>Mail: <a href="mailto:thanhlanspa238@gmail.com">thanhlanspa238@gmail.com</a></p><p><a href="https://www.facebook.com/photo/?fbid=910401714429198&amp;set=a.481696227299751" target="_blank" rel="noopener">Fanpage</a> · <a href="https://www.tiktok.com/@anhxuan.mkt" target="_blank" rel="noopener">TikTok</a></p></div>
+      <div><h3>Liên hệ</h3><p>Hotline / Zalo: <a href="tel:0975399319"><strong>0975.399.319</strong></a> (Ms Tô Lan) · <a href="tel:0356451645"><strong>0356.451.645</strong></a> (Ngọc Anh - Mochi)</p><p>Mail: <a href="mailto:thanhlanspa238@gmail.com">thanhlanspa238@gmail.com</a></p><p><a href="https://www.facebook.com/photo/?fbid=910401714429198&amp;set=a.481696227299751" target="_blank" rel="noopener">Fanpage</a> · <a href="https://www.tiktok.com/@anhxuan.mkt" target="_blank" rel="noopener">TikTok</a></p></div>
     </div>
   </footer>
   <div class="dock">
