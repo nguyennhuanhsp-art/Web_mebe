@@ -32,7 +32,7 @@ $topic = function ($slug) {
 </head>
 <body <?php body_class(); ?>>
 <?php wp_body_open(); ?>
-  <div class="topbar"><div class="wrap"><span>CÔNG TY TNHH TM&amp;DV THANH LAN</span><span>Ms Tô Lan · <a href="tel:0975399319">0975.399.319</a></span></div></div>
+  <div class="topbar"><div class="wrap"><span>CÔNG TY TNHH TM&amp;DV THANH LAN</span><span><a href="tel:0975399319">Hotline 1: 0975.399.319</a> (Ms. Tô Lan) · <a href="tel:0356451645">Hotline 2: 0356.451.645</a> (Ms Ngọc Anh)</span></div></div>
   <header class="site">
     <div class="wrap nav-row">
       <a class="brand" href="<?php echo esc_url(home_url('/')); ?>"><img src="<?php echo esc_url(get_template_directory_uri() . '/assets/logo-thanh-lan.jpg'); ?>" alt="Logo Thanh Lan Spa" /><div><strong>Thanh Lan Spa</strong><span>Mẹ và bé, trước và sau sinh</span></div></a>
