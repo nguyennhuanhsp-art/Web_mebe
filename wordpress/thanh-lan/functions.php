@@ -28,3 +28,25 @@ add_action('wp_enqueue_scripts', function () {
 });
 
 add_filter('woocommerce_enqueue_styles', '__return_empty_array');
+
+add_filter('body_class', function ($classes) {
+    if (is_page('hoi-thao')) {
+        $classes[] = 'tl-landing';
+    }
+    return $classes;
+});
+
+add_action('wp_head', function () {
+    if (!is_page('hoi-thao')) {
+        return;
+    }
+    echo '<style>body.tl-landing .topbar,body.tl-landing header.site,body.tl-landing footer,body.tl-landing .dock,body.tl-landing .overlay{display:none!important}body.tl-landing{background:#fffaf7;margin:0}</style>';
+});
+
+add_action('wp', function () {
+    if (!is_page('hoi-thao')) {
+        return;
+    }
+    remove_filter('the_content', 'wpautop');
+    remove_filter('the_content', 'wptexturize');
+});
