@@ -167,6 +167,9 @@
         }
         form.style.display = "none";
         done.className = "lp-done show";
+        setTimeout(function () {
+          window.location.href = "https://www.tolan.vn/";
+        }, 2000);
       })
       .catch(function () {
         note.textContent = "Mạng đang bận. Mẹ gọi 0975.399.319 hoặc 0356.451.645.";
