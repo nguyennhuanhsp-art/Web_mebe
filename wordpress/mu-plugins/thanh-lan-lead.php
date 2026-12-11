@@ -121,23 +121,28 @@ function thanh_lan_lead_thanks($data) {
         return 'Khách chưa để email';
     }
     $service = ($data['service'] !== '' && $data['service'] !== 'Chưa chọn') ? $data['service'] : '';
+    $seminar = isset($data['source']) && $data['source'] === 'Hội thảo mẹ bầu';
     $detail = 'Em đã ghi nhận số Zalo ' . $data['phone'];
     if ($service !== '') {
         $detail .= ', dịch vụ ' . $service;
     }
     $detail .= '.';
-    $body = "Chào chị " . $data['name'] . ",\n\n"
-        . "Cảm ơn chị đã đăng ký nhận tư vấn tại Thanh Lan Spa.\n\n"
+    $intro = $seminar
+        ? "Cảm ơn mẹ đã đăng ký hội thảo chăm sóc Mẹ và Bé của Thanh Lan Spa.\n\n"
+        : "Cảm ơn chị đã đăng ký nhận tư vấn tại Thanh Lan Spa.\n\n";
+    $body = "Chào " . $data['name'] . ",\n\n"
+        . $intro
         . $detail . "\n"
         . "Ms Tô Lan sẽ gọi hoặc nhắn Zalo để hẹn lịch phù hợp.\n"
-        . "Nếu chị cần gấp, gọi 0975.399.319.\n\n"
+        . "Nếu cần gấp, gọi Hotline 1: 0975.399.319 (Ms. Tô Lan) hoặc Hotline 2: 0356.451.645 (Ms Ngọc Anh).\n\n"
         . "Thanh Lan Spa\n"
         . "Mẹ Đẹp Bé Khỏe Vui Vẻ Cả Nhà\n";
     $headers = array(
         'Content-Type: text/plain; charset=UTF-8',
         'Reply-To: Thanh Lan Spa <' . THANH_LAN_LEAD_EMAIL . '>',
     );
-    $sent = wp_mail($to, 'Thanh Lan Spa đã nhận đăng ký tư vấn của chị', $body, $headers);
+    $subject = $seminar ? 'Thanh Lan Spa đã nhận đăng ký hội thảo của mẹ' : 'Thanh Lan Spa đã nhận đăng ký tư vấn của chị';
+    $sent = wp_mail($to, $subject, $body, $headers);
     if ($sent) {
         return 'Đã gửi cảm ơn tới ' . $to;
     }
@@ -149,7 +154,9 @@ function thanh_lan_lead_mail($text) {
     if (!$to) {
         $to = THANH_LAN_LEAD_EMAIL;
     }
-    $subject = '[Thanh Lan] Lead tư vấn mới';
+    $subject = (strpos($text, 'Nguồn: Hội thảo mẹ bầu') !== false)
+        ? '[Thanh Lan] Lead hội thảo mới'
+        : '[Thanh Lan] Lead tư vấn mới';
     $headers = array('Content-Type: text/plain; charset=UTF-8');
     $sent = wp_mail($to, $subject, $text, $headers);
     if ($sent) {
@@ -246,8 +253,8 @@ function thanh_lan_lead_from_request() {
     };
     $source = $pick('source', 'Form tư vấn');
     $customer_email = isset($_POST['email']) ? sanitize_email(wp_unslash($_POST['email'])) : '';
-    if ($source === 'Form tư vấn' && !is_email($customer_email)) {
-        return new WP_Error('email', 'Nhập email để nhận thư cảm ơn.');
+    if (($source === 'Form tư vấn' || $source === 'Hội thảo mẹ bầu') && !is_email($customer_email)) {
+        return new WP_Error('email', 'Nhập email để nhận thư xác nhận.');
     }
     if ($customer_email !== '' && !is_email($customer_email)) {
         return new WP_Error('email', 'Email chưa đúng.');

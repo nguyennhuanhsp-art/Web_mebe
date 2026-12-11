@@ -75,24 +75,26 @@
   <section class="lp-section lp-form" id="dang-ky">
     <div class="lp-card">
       <h2>Đăng ký tham gia</h2>
-      <p class="lp-lead">Điền một phút. Thanh Lan dùng số này để gọi hoặc nhắn Zalo.</p>
+      <p class="lp-lead">Điền một phút. Thanh Lan gửi thư xác nhận vào email và báo lead về mail của spa.</p>
       <form id="seminarForm">
         <div class="hp" aria-hidden="true"><label>Website</label><input name="website" tabindex="-1" autocomplete="off" /></div>
         <label for="sName">Họ và tên mẹ</label>
         <input id="sName" name="name" type="text" required autocomplete="name" placeholder="Nguyễn Thị…" />
         <label for="sPhone">Số điện thoại</label>
         <input id="sPhone" name="phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="09…" />
+        <label for="sEmail">Email nhận thư xác nhận</label>
+        <input id="sEmail" name="email" type="email" required autocomplete="email" placeholder="ten@email.com" />
         <label for="sDate">Ngày dự sinh</label>
         <input id="sDate" name="date" type="date" />
         <label for="sFrom">Mẹ đang ở đâu</label>
         <input id="sFrom" name="from" type="text" placeholder="Quận, huyện hoặc tỉnh" />
-        <label class="lp-check" for="sOk"><input id="sOk" type="checkbox" required /> Mẹ đồng ý để Thanh Lan lưu tên, số điện thoại và ngày dự sinh để liên hệ. Xem <a href="https://www.tolan.vn/chinh-sach-bao-mat/">Chính sách bảo mật</a>.</label>
+        <label class="lp-check" for="sOk"><input id="sOk" type="checkbox" required /> Mẹ đồng ý để Thanh Lan lưu tên, số điện thoại, email và ngày dự sinh để liên hệ. Xem <a href="https://www.tolan.vn/chinh-sach-bao-mat/">Chính sách bảo mật</a>.</label>
         <button class="lp-btn" style="margin-top:14px" type="submit">Đăng ký ngay</button>
         <p class="lp-say" id="seminarNote"></p>
       </form>
       <div class="lp-done" id="seminarDone">
         <h2>Đã nhận thông tin của mẹ</h2>
-        <p class="lp-lead">Thanh Lan sẽ gọi hoặc nhắn Zalo. Mẹ xem tiếp dịch vụ đang có.</p>
+        <p class="lp-lead">Thư xác nhận đã gửi tới email của mẹ. Thanh Lan cũng đã nhận lead và sẽ gọi hoặc nhắn Zalo.</p>
         <a class="lp-btn" href="https://www.tolan.vn/dich-vu/">Xem dịch vụ</a>
       </div>
     </div>
@@ -130,6 +132,12 @@
       note.className = "lp-say show";
       return;
     }
+    var email = document.getElementById("sEmail").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      note.textContent = "Mẹ nhập email để nhận thư xác nhận.";
+      note.className = "lp-say show";
+      return;
+    }
     if (!document.getElementById("sOk").checked) {
       note.textContent = "Mẹ tick ô đồng ý để spa lưu thông tin liên hệ.";
       note.className = "lp-say show";
@@ -140,6 +148,7 @@
     body.set("nonce", "__LEAD_NONCE__");
     body.set("name", document.getElementById("sName").value.trim());
     body.set("phone", phone);
+    body.set("email", email);
     body.set("date", document.getElementById("sDate").value);
     body.set("district", document.getElementById("sFrom").value.trim());
     body.set("service", "Hội thảo chăm sóc Mẹ và Bé");
@@ -156,6 +165,8 @@
           note.textContent = data.message || "Chưa gửi được. Mẹ gọi 0975.399.319 hoặc 0356.451.645.";
           return;
         }
+        var lead = done.querySelector(".lp-lead");
+        if (lead && data.message) lead.textContent = data.message;
         form.style.display = "none";
         done.className = "lp-done show";
       })

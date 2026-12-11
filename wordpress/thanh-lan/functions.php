@@ -54,6 +54,10 @@ add_action('init', function () {
     if (!thanh_lan_is_hoithao_host()) {
         return;
     }
+    // admin-ajax must reach the lead handler. Exiting here made the seminar form look like a network error.
+    if ((defined('DOING_AJAX') && DOING_AJAX) || (defined('DOING_CRON') && DOING_CRON)) {
+        return;
+    }
     if (!defined('DONOTCACHEPAGE')) {
         define('DONOTCACHEPAGE', true);
     }
