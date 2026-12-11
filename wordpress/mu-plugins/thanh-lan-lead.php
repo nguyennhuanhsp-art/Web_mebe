@@ -128,7 +128,7 @@ function thanh_lan_lead_thanks($data) {
     }
     $detail .= '.';
     $intro = $seminar
-        ? "Cảm ơn mẹ đã đăng ký hội thảo chăm sóc Mẹ và Bé của Thanh Lan Spa.\n\n"
+        ? "Cảm ơn mẹ đã đăng ký hội thảo chăm sóc Mẹ và Bé của Thanh Lan Spa.\nThanh Lan Spa sẽ liên hệ với mẹ trong 24h nhé.\n\n"
         : "Cảm ơn chị đã đăng ký nhận tư vấn tại Thanh Lan Spa.\n\n";
     $body = "Chào " . $data['name'] . ",\n\n"
         . $intro
@@ -231,11 +231,58 @@ function thanh_lan_lead_store($data) {
     $mail = thanh_lan_lead_mail($text);
     $telegram = thanh_lan_lead_telegram($text);
     $zalo = thanh_lan_lead_zalo($text);
+    $sheet = thanh_lan_lead_sheet($data);
     update_post_meta($id, '_tl_thanks', $thanks);
     update_post_meta($id, '_tl_email', $mail);
     update_post_meta($id, '_tl_telegram', $telegram);
     update_post_meta($id, '_tl_zalo', $zalo);
-    return array('id' => $id, 'thanks' => $thanks, 'email' => $mail, 'telegram' => $telegram, 'zalo' => $zalo);
+    update_post_meta($id, '_tl_sheet', $sheet);
+    return array('id' => $id, 'thanks' => $thanks, 'email' => $mail, 'telegram' => $telegram, 'zalo' => $zalo, 'sheet' => $sheet);
+}
+
+function thanh_lan_lead_sheet($data) {
+    $url = trim((string) get_option('thanh_lan_sheet_url', ''));
+    if ($url === '') {
+        return 'Chưa gắn Google Sheet';
+    }
+    $payload = array(
+        'secret' => (string) get_option('thanh_lan_sheet_secret', ''),
+        'time' => wp_date('H:i d/m/Y'),
+        'name' => $data['name'],
+        'phone' => $data['phone'],
+        'email' => $data['customer_email'],
+        'stage' => $data['stage'],
+        'service' => $data['service'],
+        'district' => $data['district'],
+        'date' => $data['date'],
+        'message' => $data['message'],
+        'source' => $data['source'],
+    );
+    $response = wp_remote_post($url, array(
+        'timeout' => 20,
+        'redirection' => 0,
+        'headers' => array('Content-Type' => 'application/json; charset=utf-8'),
+        'body' => wp_json_encode($payload),
+    ));
+    if (is_wp_error($response)) {
+        return 'Lỗi mạng Google Sheet';
+    }
+    $code = (int) wp_remote_retrieve_response_code($response);
+    if ($code >= 300 && $code < 400) {
+        $location = wp_remote_retrieve_header($response, 'location');
+        if ($location) {
+            $response = wp_remote_get($location, array('timeout' => 20));
+            if (is_wp_error($response)) {
+                return 'Đã gửi, chưa đọc được phản hồi Sheet';
+            }
+        }
+    }
+    $body = json_decode(wp_remote_retrieve_body($response), true);
+    if (!empty($body['ok'])) {
+        return 'Đã ghi Google Sheet';
+    }
+    $detail = is_array($body) && isset($body['message']) ? $body['message'] : 'Google Sheet từ chối';
+    return $detail;
 }
 
 function thanh_lan_lead_from_request() {
@@ -295,7 +342,9 @@ function thanh_lan_lead_ajax() {
         wp_send_json(array('ok' => false, 'message' => 'Chưa lưu được. Chị gọi 0975.399.319 giúp em.'));
     }
     set_transient($key, $count + 1, HOUR_IN_SECONDS);
-    if (strpos($saved['thanks'], 'Đã gửi cảm ơn') === 0) {
+    if (isset($data['source']) && $data['source'] === 'Hội thảo mẹ bầu') {
+        $message = 'Cảm ơn mẹ đã đăng ký. Thanh Lan Spa sẽ liên hệ với mẹ trong 24h nhé.';
+    } elseif (strpos($saved['thanks'], 'Đã gửi cảm ơn') === 0) {
         $message = 'Đã nhận đăng ký. Thư cảm ơn đã gửi tới ' . $data['customer_email'] . '.';
     } elseif ($data['customer_email'] !== '') {
         $message = 'Đã nhận đăng ký. Thư cảm ơn chưa gửi được lúc này. Thanh Lan sẽ gọi số ' . $data['phone'] . '.';
@@ -326,7 +375,7 @@ add_action('manage_tl_lead_posts_custom_column', function ($column, $post_id) {
     } elseif ($column === 'mail') {
         echo esc_html(get_post_meta($post_id, '_tl_thanks', true) . ' · ' . get_post_meta($post_id, '_tl_email', true));
     } elseif ($column === 'chat') {
-        echo esc_html(get_post_meta($post_id, '_tl_telegram', true) . ' / ' . get_post_meta($post_id, '_tl_zalo', true));
+        echo esc_html(get_post_meta($post_id, '_tl_telegram', true) . ' / ' . get_post_meta($post_id, '_tl_zalo', true) . ' / ' . get_post_meta($post_id, '_tl_sheet', true));
     }
 }, 10, 2);
 
@@ -360,6 +409,11 @@ function thanh_lan_lead_settings_page() {
             update_option('thanh_lan_smtp_pass', $smtp_pass);
         }
         update_option('thanh_lan_smtp_secure', trim(sanitize_text_field(wp_unslash($_POST['smtp_secure'] ?? 'tls'))));
+        update_option('thanh_lan_sheet_url', esc_url_raw(trim(wp_unslash($_POST['sheet_url'] ?? ''))));
+        $sheet_secret = trim(sanitize_text_field(wp_unslash($_POST['sheet_secret'] ?? '')));
+        if ($sheet_secret !== '') {
+            update_option('thanh_lan_sheet_secret', $sheet_secret);
+        }
         $notice = 'Đã lưu.';
         if (isset($_POST['send_test'])) {
             $sample = array(
@@ -376,7 +430,8 @@ function thanh_lan_lead_settings_page() {
             $text = thanh_lan_lead_text($sample);
             $notice = 'Email: ' . thanh_lan_lead_mail($text)
                 . '. Telegram: ' . thanh_lan_lead_telegram($text)
-                . '. Zalo: ' . thanh_lan_lead_zalo($text) . '.';
+                . '. Zalo: ' . thanh_lan_lead_zalo($text)
+                . '. Google Sheet: ' . thanh_lan_lead_sheet($sample) . '.';
         }
     }
     $email = get_option('thanh_lan_lead_email', THANH_LAN_LEAD_EMAIL);
@@ -399,6 +454,8 @@ function thanh_lan_lead_settings_page() {
           <tr><th>Telegram chat id</th><td><input name="telegram_chat" type="text" class="regular-text" value="<?php echo esc_attr(get_option('thanh_lan_telegram_chat', '')); ?>" /><p class="description">Nhắn một câu cho bot, mở <code>api.telegram.org/bot&lt;token&gt;/getUpdates</code> và lấy số <code>chat.id</code>.</p></td></tr>
           <tr><th>Zalo OA access token</th><td><input name="zalo_token" type="password" class="regular-text" value="<?php echo esc_attr(get_option('thanh_lan_zalo_token', '')); ?>" autocomplete="off" /><p class="description">Zalo cá nhân không nhận tin tự động. Cần Official Account. Token lấy trong Zalo for Developers.</p></td></tr>
           <tr><th>Zalo user id</th><td><input name="zalo_user" type="text" class="regular-text" value="<?php echo esc_attr(get_option('thanh_lan_zalo_user', '')); ?>" /><p class="description">Là user id của người đã nhắn OA trong 7 ngày gần đây, không phải số 0975.399.319.</p></td></tr>
+          <tr><th>Google Sheet URL</th><td><input name="sheet_url" type="url" class="regular-text" value="<?php echo esc_attr(get_option('thanh_lan_sheet_url', '')); ?>" placeholder="https://script.google.com/macros/s/…/exec" /><p class="description">Địa chỉ web app của Apps Script. Lead hội thảo ghi vào tab Lead hội thảo, lead khác ghi vào tab Lead.</p></td></tr>
+          <tr><th>Mã Google Sheet</th><td><input name="sheet_secret" type="text" class="regular-text" value="<?php echo esc_attr(get_option('thanh_lan_sheet_secret', '')); ?>" autocomplete="off" /><p class="description">Cùng một mã đang ghi trong Apps Script. Để trống khi lưu sẽ giữ mã hiện có.</p></td></tr>
         </table>
         <p><button class="button button-primary" type="submit">Lưu</button> <button class="button" name="send_test" value="1" type="submit">Lưu và gửi tin thử</button></p>
       </form>

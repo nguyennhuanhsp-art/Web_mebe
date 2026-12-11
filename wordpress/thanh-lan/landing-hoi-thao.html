@@ -26,7 +26,7 @@
 .lp-form { margin-top:-28px; position:relative; z-index:2; }
 .lp-card { background:#fff; border-radius:22px; padding:16px; box-shadow:0 12px 30px rgba(40,56,72,.1); }
 .lp-form label { display:block; font-weight:800; font-size:.9rem; margin:12px 0 4px; }
-.lp-form input[type=text],.lp-form input[type=tel],.lp-form input[type=date] { width:100%; font-size:16px; padding:12px; border-radius:12px; border:1px solid #eadfe4; background:#fffafb; }
+.lp-form input[type=text],.lp-form input[type=tel],.lp-form input[type=email],.lp-form input[type=date] { width:100%; font-size:16px; padding:12px; border-radius:12px; border:1px solid #eadfe4; background:#fffafb; }
 .lp-check { display:flex; gap:8px; align-items:flex-start; font-size:.86rem; color:#4a5b6c; margin-top:12px; font-weight:600; }
 .lp-check input { margin-top:3px; }
 .hp { position:absolute; left:-9999px; }
@@ -93,8 +93,8 @@
         <p class="lp-say" id="seminarNote"></p>
       </form>
       <div class="lp-done" id="seminarDone">
-        <h2>Đã nhận thông tin của mẹ</h2>
-        <p class="lp-lead">Thư xác nhận đã gửi tới email của mẹ. Thanh Lan cũng đã nhận lead và sẽ gọi hoặc nhắn Zalo.</p>
+        <h2>Cảm ơn mẹ đã đăng ký</h2>
+        <p class="lp-lead">Thanh Lan Spa sẽ liên hệ với mẹ trong 24h nhé.</p>
         <a class="lp-btn" href="https://www.tolan.vn/dich-vu/">Xem dịch vụ</a>
       </div>
     </div>
@@ -161,14 +161,15 @@
     fetch("/wp-admin/admin-ajax.php", { method: "POST", body: body, credentials: "same-origin" })
       .then(function (response) { return response.json(); })
       .then(function (data) {
-        if (!data.ok) {
-          note.textContent = data.message || "Chưa gửi được. Mẹ gọi 0975.399.319 hoặc 0356.451.645.";
+        if (!data || !data.ok) {
+          note.textContent = (data && data.message) || "Chưa gửi được. Mẹ gọi 0975.399.319 hoặc 0356.451.645.";
           return;
         }
-        var lead = done.querySelector(".lp-lead");
-        if (lead && data.message) lead.textContent = data.message;
         form.style.display = "none";
         done.className = "lp-done show";
+        setTimeout(function () {
+          window.location.href = "https://www.tolan.vn/";
+        }, 2000);
       })
       .catch(function () {
         note.textContent = "Mạng đang bận. Mẹ gọi 0975.399.319 hoặc 0356.451.645.";
