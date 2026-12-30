@@ -59,7 +59,6 @@
     <div class="lp-brand">THANH LAN<br>MOM BABY CARE</div>
     <div class="lp-phones">
       <a href="tel:0975399319">0975.399.319<small>Ms Tô Lan</small></a>
-      <a class="alt" href="tel:0356451645">0356.451.645<small>Ngọc Anh - Mochi</small></a>
     </div>
   </div>
   <section class="lp-hero">
@@ -116,7 +115,7 @@
     </div>
     <a class="lp-btn blue" style="margin-top:16px" href="#dang-ky">Đăng ký ngay</a>
   </section>
-  <p class="lp-foot">CÔNG TY TNHH TM&amp;DV THANH LAN<br />Số 77, đường 537, Ấp Bàu Trăn, Xã Nhuận Đức, TPHCM<br />0975.399.319 (Ms Tô Lan) · 0356.451.645 (Ngọc Anh - Mochi)<br /><a href="https://zalo.me/0975399319">Zalo</a> · <a href="https://www.tolan.vn/dich-vu/">Xem dịch vụ</a> · <a href="https://www.tolan.vn/chinh-sach-bao-mat/">Bảo mật</a></p>
+  <p class="lp-foot">CÔNG TY TNHH TM&amp;DV THANH LAN<br />Số 77, đường 537, Ấp Bàu Trăn, Xã Nhuận Đức, TPHCM<br />0975.399.319 (Ms Tô Lan)<br /><a href="https://zalo.me/0975399319">Zalo</a> · <a href="https://www.tolan.vn/dich-vu/">Xem dịch vụ</a> · <a href="https://www.tolan.vn/chinh-sach-bao-mat/">Bảo mật</a></p>
 </div>
 <script>
 (function () {
@@ -162,7 +161,7 @@
       .then(function (response) { return response.json(); })
       .then(function (data) {
         if (!data || !data.ok) {
-          note.textContent = (data && data.message) || "Chưa gửi được. Mẹ gọi 0975.399.319 hoặc 0356.451.645.";
+          note.textContent = (data && data.message) || "Chưa gửi được. Mẹ gọi 0975.399.319.";
           return;
         }
         form.style.display = "none";
@@ -172,7 +171,7 @@
         }, 2000);
       })
       .catch(function () {
-        note.textContent = "Mạng đang bận. Mẹ gọi 0975.399.319 hoặc 0356.451.645.";
+        note.textContent = "Mạng đang bận. Mẹ gọi 0975.399.319.";
       });
   });
 })();
