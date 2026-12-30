@@ -134,7 +134,7 @@ function thanh_lan_lead_thanks($data) {
         . $intro
         . $detail . "\n"
         . "Ms Tô Lan sẽ gọi hoặc nhắn Zalo để hẹn lịch phù hợp.\n"
-        . "Nếu cần gấp, gọi Hotline 1: 0975.399.319 (Ms. Tô Lan) hoặc Hotline 2: 0356.451.645 (Ms Ngọc Anh).\n\n"
+        . "Nếu cần gấp, gọi Hotline 1: 0975.399.319 (Ms. Tô Lan).\n\n"
         . "Thanh Lan Spa\n"
         . "Mẹ Đẹp Bé Khỏe Vui Vẻ Cả Nhà\n";
     $headers = array(
